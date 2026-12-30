@@ -53,7 +53,7 @@ private val Good = Color(0xFF6BE0B2)
 private val Warning = Color(0xFFFFA56B)
 
 private enum class ToolTab(val label: String) {
-    ANALYZE("Dashboard"), STRATEGY("Strategy"), TRACKER("Tracker"), LEARN("Learn")
+    DASHBOARD("Home"), ANALYZE("Analyze"), STRATEGY("Strategy"), TRACKER("Tracker"), LEARN("Learn")
 }
 
 class MainActivity : ComponentActivity() {
@@ -76,7 +76,7 @@ private fun Copilot888App() {
                             NavigationBarItem(
                                 selected = selectedTab == index,
                                 onClick = { selectedTab = index },
-                                icon = { Text(listOf("⌂", "◇", "◷", "ⓘ")[index], fontSize = 18.sp) },
+                                icon = { Text(listOf("⌂", "⌁", "◇", "◷", "ⓘ")[index], fontSize = 18.sp) },
                                 label = { Text(tab.label) }
                             )
                         }
@@ -98,12 +98,13 @@ private fun Copilot888App() {
                             modifier = Modifier.background(Gold, RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
                     }
                     when (ToolTab.values()[selectedTab]) {
-                        ToolTab.ANALYZE -> DashboardScreen(
-                            onAnalyze = { selectedTab = 0 },
-                            onStrategy = { selectedTab = 1 },
-                            onTracker = { selectedTab = 2 },
-                            onLearn = { selectedTab = 3 }
+                        ToolTab.DASHBOARD -> DashboardScreen(
+                            onAnalyze = { selectedTab = 1 },
+                            onStrategy = { selectedTab = 2 },
+                            onTracker = { selectedTab = 3 },
+                            onLearn = { selectedTab = 4 }
                         )
+                        ToolTab.ANALYZE -> AnalyzeScreen()
                         ToolTab.STRATEGY -> StrategyScreen()
                         ToolTab.TRACKER -> TrackerScreen()
                         ToolTab.LEARN -> LearnScreen()
@@ -162,7 +163,6 @@ private fun DashboardScreen(
 
     SectionTitle("QUICK INSIGHT")
     InfoCard("A better decision starts with a fair comparison", "At decimal odds of 2.00, the break-even win probability is 50% before considering other costs. Your own probability estimate must be realistic and evidence-based.")
-    AnalyzeScreen()
 }
 
 @Composable
