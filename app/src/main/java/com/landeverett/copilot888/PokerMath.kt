@@ -28,7 +28,7 @@ data class PokerCard(val rank: Int, val suit: Char) {
     }
 }
 
-private data class HandValue(val category: Int, val kickers: List<Int>) : Comparable<HandValue> {
+internal data class HandValue(val category: Int, val kickers: List<Int>) : Comparable<HandValue> {
     override fun compareTo(other: HandValue): Int {
         if (category != other.category) return category.compareTo(other.category)
         for (i in 0 until maxOf(kickers.size, other.kickers.size)) {
