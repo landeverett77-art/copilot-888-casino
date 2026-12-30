@@ -1,18 +1,37 @@
-# Copilot 888 Casino
+# Copilot 888 — Gambling Decision Support
 
-Native Android application foundation for the Copilot / 888 Casino portfolio app.
+Native Android application built with Kotlin and Jetpack Compose. This is a gambling helper and analysis tool, not a casino game, game lobby, or wagering platform.
 
-## Current scope
-- Kotlin + Jetpack Compose Android shell.
-- Gradle Android build and APK artifact workflow.
-- No provider credentials, signing private keys, wallet endpoints, payments, or wagering flows are included in the Android client.
+## Purpose
+Help users make better-informed gambling decisions by explaining odds, comparing a user's probability estimate with offered prices, and showing the mathematical consequences of a bet. It cannot predict random outcomes or guarantee wins.
 
-## Integration reference
-The sibling `Hub88-Examples` repository contains RSA-SHA256 request-signing examples and sample public-key validation material. It is an integration reference, not the app itself.
+## Current app foundation
+- Bet value analyzer: stake, decimal odds, user-estimated win probability, break-even probability, potential net win, expected value, and expected return.
+- Strategy workspace for future rule-specific blackjack analysis, poker hand equity, and sports/event odds comparison.
+- Session-tracking and learning sections outlining planned tools and core probability concepts.
+- Native Android Compose interface and APK build workflow.
 
-Hub88's Operator API requires operator onboarding and assigned regional API base URLs. Request signing uses RSA-SHA256 over the exact raw request body and the `X-Hub88-Signature` header. Private signing keys must remain in a trusted backend, never inside the APK. Confirm the operator/provider role, approved credentials, and product requirements before adding integration endpoints.
+## Mathematical model
+For decimal odds (d), stake (s), and estimated win probability (p):
+- Break-even probability = (1 / d).
+- Potential net win = (s(d - 1)).
+- Expected value = (p \times s(d - 1) - (1-p) \times s).
+
+The probability is supplied by the user. It is not a Copilot prediction. Positive expected value is meaningful only if the probability estimate is well-calibrated and the odds/rules are accurate.
+
+## Important limits
+- Slot and roulette outcomes are random; previous results do not predict the next spin.
+- Strategy can matter in some skill-influenced games, but the correct analysis depends on exact rules and conditions.
+- Do not describe any feature as a guaranteed winning system or use fabricated signals, streaks, or predictions.
+- No automatic betting, deposits, withdrawals, or real-money transactions are implemented.
+- Session and stop-limit tools should help users stay within limits, not encourage chasing losses.
+
+## Research references
+- Ontario Lottery and Gaming Corporation (OLG) PlaySmart: gambling myths, randomness, and game strategy.
+- OLG PlaySmart: house edge, payout odds, and return-to-player.
+- GitHub code research: open-source expected-value and odds-conversion implementations were reviewed as algorithm references. No third-party code was copied into this foundation.
 
 ## Build
 `gradle --no-daemon assembleDebug`
 
-The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+APK output: `app/build/outputs/apk/debug/app-debug.apk`.
