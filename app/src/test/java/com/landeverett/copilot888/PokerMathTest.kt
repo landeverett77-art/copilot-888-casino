@@ -41,5 +41,6 @@ class PokerMathTest {
         assertNotNull(first)
         assertEquals(first, second)
         assertEquals(100.0, first!!.winPercent + first.tiePercent + first.lossPercent, 0.000001)
+        assertTrue(first.potEquityPercent in 0.0..100.0)
     }
 }
