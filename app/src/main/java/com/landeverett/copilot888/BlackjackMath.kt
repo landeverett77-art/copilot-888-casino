@@ -40,6 +40,15 @@ data class BlackjackSplitEligibility(
     val explanation: String
 )
 
+data class BlackjackSplitStandAnalysis(
+    val expectedNetReturn: Double,
+    val handOneEv: Double,
+    val handTwoEv: Double,
+    val pairRank: String,
+    val decks: Int,
+    val hitsSoft17: Boolean
+)
+
 object BlackjackMath {
     private val labels = listOf("2","3","4","5","6","7","8","9","10","A")
 
@@ -105,6 +114,87 @@ object BlackjackMath {
     /** True only when the first two cards satisfy the selected pair rule. */
     fun isSplittablePair(cards: List<String>, rules: BlackjackSplitRules = BlackjackSplitRules()): Boolean =
         splitEligibility(cards, rules).eligible
+
+    /**
+     * Exact finite-shoe EV for one split into exactly two hands, with each
+     * hand standing after its mandatory replacement card. Both replacement
+     * cards are drawn sequentially without replacement before the dealer acts.
+     * Resplits, player hits/doubles, split-ace special rules and blackjack
+     * peek conditioning are deliberately outside this limited model.
+     * Return is total net units across the two one-unit split wagers.
+     */
+    fun analyzeSplitStandOnly(
+        pairCards: List<String>,
+        dealerUpcard: String,
+        decks: Int = 6,
+        hitsSoft17: Boolean = false,
+        rules: BlackjackSplitRules = BlackjackSplitRules()
+    ): BlackjackSplitStandAnalysis? {
+        if (decks !in 1..8 || !isSplittablePair(pairCards, rules)) return null
+        val exact = parseExactRanks(pairCards.joinToString(" ")) ?: return null
+        val pairRank = exact[0]
+        val up = parseRanks(dealerUpcard)?.singleOrNull() ?: return null
+        val initial = listOf(pairRank, pairRank, up).map { rank ->
+            val value = cardValue(rank) ?: return null
+            if (value == 11) "A" else if (value == 10) "10" else value.toString()
+        }
+        val counts = MutableList(10) { 4 * decks }
+        counts[8] = 16 * decks
+        initial.forEach { rank ->
+            val index = labels.indexOf(rank)
+            if (index < 0) return null
+            counts[index]--
+            if (counts[index] < 0) return null
+        }
+        val firstRemaining = counts.sum()
+        if (firstRemaining < 2) return null
+        var combined = 0.0
+        var firstHandEv = 0.0
+        var secondHandEv = 0.0
+        counts.forEachIndexed { firstIndex, firstCount ->
+            if (firstCount > 0) {
+                val afterFirst = counts.toMutableList().also { it[firstIndex]-- }
+                val secondRemaining = afterFirst.sum()
+                afterFirst.forEachIndexed { secondIndex, secondCount ->
+                    if (secondCount > 0) {
+                        val handOne = listOf(initial[0], labels[firstIndex])
+                        val handTwo = listOf(initial[1], labels[secondIndex])
+                        val dealer = dealerDistribution(
+                            handOne + handTwo, up, decks, hitsSoft17
+                        ) ?: return null
+                        val probability = firstCount.toDouble() / firstRemaining *
+                            secondCount.toDouble() / secondRemaining
+                        fun handEv(hand: List<String>): Double {
+                            val value = playerValue(hand)
+                            if (value.bust) return -1.0
+                            var ev = dealer.bust / 100.0
+                            dealer.totals.forEach { (dealerTotal, percent) ->
+                                ev += percent / 100.0 * when {
+                                    value.total > dealerTotal -> 1.0
+                                    value.total < dealerTotal -> -1.0
+                                    else -> 0.0
+                                }
+                            }
+                            return ev
+                        }
+                        val evOne = handEv(handOne)
+                        val evTwo = handEv(handTwo)
+                        firstHandEv += probability * evOne
+                        secondHandEv += probability * evTwo
+                        combined += probability * (evOne + evTwo)
+                    }
+                }
+            }
+        }
+        return BlackjackSplitStandAnalysis(
+            expectedNetReturn = combined,
+            handOneEv = firstHandEv,
+            handTwoEv = secondHandEv,
+            pairRank = pairRank,
+            decks = decks,
+            hitsSoft17 = hitsSoft17
+        )
+    }
 
     /** Whether a newly drawn matching card can create another split hand. */
     fun canResplit(
