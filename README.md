@@ -14,6 +14,7 @@ Help users make better-informed gambling decisions by explaining odds, comparing
 - Poker engine: Texas Hold'em five-to-seven-card hand evaluation, wheel straights, full hand-category and kicker comparison, and Monte Carlo win/tie/loss plus pot-equity estimates against uniformly random opponent hands.
 - Poker quick calculator integrated into the Strategy workspace; accepts hero cards, 0–5 community cards, and 1–9 opponents. Estimates are explicitly labelled as random-opponent simulations, not opponent-range predictions.
 - Blackjack finite-shoe dealer probability engine: removes entered player cards and dealer upcard, supports 1–8 decks and dealer stands/hits soft 17, and calculates dealer bust and 17–21 outcome probabilities. Calculation runs off the UI thread. This is dealer-outcome analysis, not a full hit/stand/double/split strategy solver.
+- Roulette exact odds engine: European single-zero and American double-zero wheels, straight-up, even-money, dozen, and column bets, exact winning-pocket percentages, net payout ratios, and expected net per stake unit.
 - Strategy workspace for future sports/event odds comparison.
 - Session-tracking and learning sections outlining planned tools and core probability concepts.
 - Native Android Compose interface and APK build workflow.
