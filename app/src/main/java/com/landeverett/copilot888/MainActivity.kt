@@ -7,13 +7,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +45,7 @@ import java.util.Locale
 
 private val Night = Color(0xFF10131D)
 private val Panel = Color(0xFF202638)
+private val PanelRaised = Color(0xFF293247)
 private val Gold = Color(0xFFFFC86B)
 private val Muted = Color(0xFFB8BECF)
 private val Soft = Color(0xFF9AA4B8)
@@ -47,7 +53,7 @@ private val Good = Color(0xFF6BE0B2)
 private val Warning = Color(0xFFFFA56B)
 
 private enum class ToolTab(val label: String) {
-    ANALYZE("Analyze"), STRATEGY("Strategy"), TRACKER("Tracker"), LEARN("Learn")
+    ANALYZE("Dashboard"), STRATEGY("Strategy"), TRACKER("Tracker"), LEARN("Learn")
 }
 
 class MainActivity : ComponentActivity() {
@@ -70,7 +76,7 @@ private fun Copilot888App() {
                             NavigationBarItem(
                                 selected = selectedTab == index,
                                 onClick = { selectedTab = index },
-                                icon = { Text(listOf("⌁", "◇", "◷", "ⓘ")[index], fontSize = 18.sp) },
+                                icon = { Text(listOf("⌂", "◇", "◷", "ⓘ")[index], fontSize = 18.sp) },
                                 label = { Text(tab.label) }
                             )
                         }
@@ -88,11 +94,16 @@ private fun Copilot888App() {
                             Text("COPILOT 888", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
                             Text("Gambling math • decision support", color = Muted, fontSize = 12.sp)
                         }
-                        Text("ANALYSIS", color = Night, fontWeight = FontWeight.Bold, fontSize = 10.sp,
-                            modifier = Modifier.background(Gold, RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 6.dp))
+                        Text("DECISION DESK", color = Night, fontWeight = FontWeight.Bold, fontSize = 9.sp,
+                            modifier = Modifier.background(Gold, RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
                     }
                     when (ToolTab.values()[selectedTab]) {
-                        ToolTab.ANALYZE -> AnalyzeScreen()
+                        ToolTab.ANALYZE -> DashboardScreen(
+                            onAnalyze = { selectedTab = 0 },
+                            onStrategy = { selectedTab = 1 },
+                            onTracker = { selectedTab = 2 },
+                            onLearn = { selectedTab = 3 }
+                        )
                         ToolTab.STRATEGY -> StrategyScreen()
                         ToolTab.TRACKER -> TrackerScreen()
                         ToolTab.LEARN -> LearnScreen()
@@ -100,6 +111,85 @@ private fun Copilot888App() {
                     Text("Analysis only. No outcome prediction, guaranteed win, or automatic betting. Use only money you can afford to lose.", color = Soft, fontSize = 10.sp)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DashboardScreen(
+    onAnalyze: () -> Unit,
+    onStrategy: () -> Unit,
+    onTracker: () -> Unit,
+    onLearn: () -> Unit
+) {
+    SectionTitle("YOUR DECISION DASHBOARD")
+    Text("A clear view of the numbers before you make a decision.", color = Muted, fontSize = 13.sp)
+
+    Card(colors = CardDefaults.cardColors(containerColor = PanelRaised), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("COPILOT OVERVIEW", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Think in probabilities.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("888", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            }
+            Text("Compare the price, check your estimate, and understand the risk. Copilot supports the decision — it does not predict the result.", color = Muted, fontSize = 12.sp)
+            Button(
+                onClick = onAnalyze,
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("OPEN ODDS ANALYZER", fontWeight = FontWeight.Bold) }
+        }
+    }
+
+    SectionTitle("AT A GLANCE")
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        DashboardMetric("SESSION", "Not started", "No active session", Modifier.weight(1f))
+        DashboardMetric("RECORDS", "0", "No bets logged", Modifier.weight(1f))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        DashboardMetric("VALUE CHECK", "Ready", "Enter odds to begin", Modifier.weight(1f))
+        DashboardMetric("LIMITS", "Set first", "Choose a stop point", Modifier.weight(1f))
+    }
+
+    SectionTitle("TOOLS")
+    DashboardAction("01", "Odds & expected value", "Check break-even probability and expected return.", "OPEN ANALYZER", onAnalyze)
+    DashboardAction("02", "Strategy workspace", "Rule-specific decision support for blackjack, poker and sports odds.", "VIEW STRATEGY", onStrategy)
+    DashboardAction("03", "Session tracker", "Keep time, spend and stop limits visible.", "OPEN TRACKER", onTracker)
+    DashboardAction("04", "Learn the numbers", "Understand house edge, probability and independent outcomes.", "LEARN", onLearn)
+
+    SectionTitle("QUICK INSIGHT")
+    InfoCard("A better decision starts with a fair comparison", "At decimal odds of 2.00, the break-even win probability is 50% before considering other costs. Your own probability estimate must be realistic and evidence-based.")
+    AnalyzeScreen()
+}
+
+@Composable
+private fun DashboardMetric(label: String, value: String, detail: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp)) {
+        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(label, color = Soft, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(detail, color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun DashboardAction(number: String, title: String, description: String, action: String, onClick: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp)) {
+        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            Text(number, color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(description, color = Muted, fontSize = 10.sp)
+            }
+            Button(
+                onClick = onClick,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF39445B), contentColor = Gold),
+                shape = RoundedCornerShape(10.dp)
+            ) { Text(action, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
