@@ -35,6 +35,7 @@ internal fun BlackjackAnalysisScreen() {
     var hitsSoft17 by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<BlackjackDealerDistribution?>(null) }
     var actionResult by remember { mutableStateOf<BlackjackActionAnalysis?>(null) }
+    var splitResult by remember { mutableStateOf<BlackjackSplitStandAnalysis?>(null) }
     var allowSurrender by remember { mutableStateOf(false) }
     var splitTenValueCards by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -85,6 +86,57 @@ internal fun BlackjackAnalysisScreen() {
                 color = if (splitEligibility?.eligible == true) Good else Muted,
                 fontSize = 11.sp
             )
+            Button(
+                onClick = {
+                    if (calculating) return@Button
+                    val pair = BlackjackMath.parseExactRanks(playerText)
+                    val up = BlackjackMath.parseRanks(upcardText)?.singleOrNull()
+                    val decks = decksText.toIntOrNull()
+                    when {
+                        pair == null || pair.size != 2 -> {
+                            error = "Enter exactly two valid starting cards for split analysis."
+                            splitResult = null
+                        }
+                        up == null -> {
+                            error = "Enter one valid dealer upcard."
+                            splitResult = null
+                        }
+                        decks == null || decks !in 1..8 -> {
+                            error = "Choose 1–8 decks."
+                            splitResult = null
+                        }
+                        else -> {
+                            error = ""
+                            calculating = true
+                            scope.launch {
+                                splitResult = withContext(Dispatchers.Default) {
+                                    BlackjackMath.analyzeSplitStandOnly(
+                                        pair, up, decks, hitsSoft17,
+                                        BlackjackSplitRules(splitTenValueCards = splitTenValueCards)
+                                    )
+                                }
+                                if (splitResult == null) {
+                                    error = "The selected cards cannot be evaluated as a split pair."
+                                }
+                                calculating = false
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !calculating
+            ) { Text("CALCULATE SPLIT EV (STAND ONLY)") }
+            splitResult?.let { split ->
+                Text("TWO-HAND SPLIT MODEL", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                ResultRow("Hand 1 stand EV", "${blackjackFmt(split.handOneEv * 100)}%")
+                ResultRow("Hand 2 stand EV", "${blackjackFmt(split.handTwoEv * 100)}%")
+                ResultRow("Combined split EV", "${blackjackFmt(split.expectedNetReturn * 100)}%")
+                Text(
+                    "Combined net return across two one-unit wagers. Both mandatory replacement cards are drawn sequentially without replacement. This limited model assumes both hands stand; it does not include resplits, hits, doubles, split-ace special handling, or dealer-peek conditioning.",
+                    color = Muted,
+                    fontSize = 10.sp
+                )
+            }
             Button(onClick = {
                 if (calculating) return@Button
                 val player = BlackjackMath.parseRanks(playerText)
