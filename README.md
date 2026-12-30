@@ -12,7 +12,7 @@ Help users make better-informed gambling decisions by explaining odds, comparing
 - Separate fields for operator-disclosed RTP and hit frequency, with a source note; entered disclosures are not presented as independently verified.
 - Slot math engine: exact enumeration of a single payline from supplied reel strips with uniformly likely stops and explicit symbol-combination pay rules. Bonus rounds, wild/scatter behavior, weighted stops, and feature-state transitions are not inferred.
 - Poker engine: Texas Hold'em five-to-seven-card hand evaluation, wheel straights, full hand-category and kicker comparison, and Monte Carlo win/tie/loss plus pot-equity estimates against uniformly random opponent hands.
-- Poker quick calculator integrated into the Strategy workspace; accepts hero cards, 0–5 community cards, and 1–9 opponents. Estimates are explicitly labelled as random-opponent simulations, not opponent-range predictions.
+- Poker quick calculator integrated into the Strategy workspace; accepts hero cards, 0–5 community cards, and 1–9 opponents. Supports random opponent cards or user-entered exact two-card combos with optional relative weights (for example, `AS QD; KC KH@2`), filters dead cards, and splits multiway ties into pot equity. Range estimates reflect only the assumptions entered, not observed opponent holdings.
 - Blackjack finite-shoe dealer probability engine: removes entered player cards and dealer upcard, supports 1–8 decks and dealer stands/hits soft 17, and calculates dealer bust and 17–21 outcome probabilities. Calculation runs off the UI thread. This is dealer-outcome analysis, not a full hit/stand/double/split strategy solver.
 - Provably-fair dice verifier ported from the MIT-licensed `nepster-web/gambling-tech` RngTillHundred algorithm: recomputes HMAC-SHA512 dice results from disclosed server seed, client seed and nonce; optionally checks the revealed server seed against a published SHA-256 commitment. This is only valid for sites using that exact documented algorithm and conventions. Attribution and MIT terms are in THIRD_PARTY_NOTICES.md.
 - Roulette exact odds engine: European single-zero and American double-zero wheels, straight-up, even-money, dozen, and column bets, exact winning-pocket percentages, net payout ratios, and expected net per stake unit.
@@ -40,7 +40,7 @@ The probability is supplied by the user. It is not a Copilot prediction. Positiv
 ## Research references
 - Ontario Lottery and Gaming Corporation (OLG) PlaySmart: gambling myths, randomness, and game strategy.
 - OLG PlaySmart: house edge, payout odds, and return-to-player.
-- GitHub code research: open-source expected-value and odds-conversion implementations were reviewed as algorithm references. No third-party code was copied into this foundation.
+- GitHub code research: open-source expected-value and odds-conversion implementations were reviewed as algorithm references. The documented MIT-licensed `nepster-web/gambling-tech` dice algorithm was adapted with attribution in THIRD_PARTY_NOTICES.md; other reviewed repositories were not copied.
 
 ## Build
 `gradle --no-daemon assembleDebug`
