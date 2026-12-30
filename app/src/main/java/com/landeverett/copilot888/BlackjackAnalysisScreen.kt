@@ -50,7 +50,39 @@ internal fun BlackjackAnalysisScreen() {
                 androidx.compose.material3.FilterChip(selected = !hitsSoft17, onClick = { hitsSoft17 = false; result = null; actionResult = null }, label = { Text("Dealer stands soft 17") })
                 androidx.compose.material3.FilterChip(selected = hitsSoft17, onClick = { hitsSoft17 = true; result = null; actionResult = null }, label = { Text("Dealer hits soft 17") })
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {\n                androidx.compose.material3.FilterChip(selected = !allowSurrender, onClick = { allowSurrender = false; actionResult = null }, label = { Text("No surrender") })\n                androidx.compose.material3.FilterChip(selected = allowSurrender, onClick = { allowSurrender = true; actionResult = null }, label = { Text("Surrender allowed") })\n            }\n            Button(onClick = {\n                if (calculating) return@Button\n                val player = BlackjackMath.parseRanks(playerText)\n                val up = BlackjackMath.parseRanks(upcardText)\n                val decks = decksText.toIntOrNull()\n                when {\n                    player == null || player.size !in 2..10 -> { error = "Enter 2–10 valid player card ranks."; actionResult = null }\n                    up == null || up.size != 1 -> { error = "Enter one valid dealer upcard."; actionResult = null }\n                    decks == null || decks !in 1..8 -> { error = "Choose 1–8 decks."; actionResult = null }\n                    else -> {\n                        error = ""\n                        calculating = true\n                        scope.launch {\n                            actionResult = withContext(Dispatchers.Default) { BlackjackMath.analyzeActions(player, up.single(), decks, hitsSoft17, allowDouble = true, allowSurrender = allowSurrender) }\n                            if (actionResult == null) error = "Unable to evaluate this hand with the selected shoe composition."\n                            calculating = false\n                        }\n                    }\n                }\n            }, modifier = Modifier.fillMaxWidth(), enabled = !calculating) { Text(if (calculating) "ANALYZING…" else "ANALYZE PLAYER ACTIONS") }\n            actionResult?.let { analysis ->\n                Text("BEST MODELLED ACTION: ${analysis.bestAction}", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)\n                ResultRow("Stand EV", "${blackjackFmt(analysis.standEv * 100)}%")\n                ResultRow("Hit EV", "${blackjackFmt(analysis.hitEv * 100)}%")\n                analysis.doubleEv?.let { ResultRow("Double EV", "${blackjackFmt(it * 100)}%") }\n                analysis.surrenderEv?.let { ResultRow("Surrender EV", "${blackjackFmt(it * 100)}%") }\n                Text("EV is net return per original unit wager. Double EV includes the doubled stake.", color = Muted, fontSize = 10.sp)\n            }\n            Button(onClick = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(selected = !allowSurrender, onClick = { allowSurrender = false; actionResult = null }, label = { Text("No surrender") })
+                androidx.compose.material3.FilterChip(selected = allowSurrender, onClick = { allowSurrender = true; actionResult = null }, label = { Text("Surrender allowed") })
+            }
+            Button(onClick = {
+                if (calculating) return@Button
+                val player = BlackjackMath.parseRanks(playerText)
+                val up = BlackjackMath.parseRanks(upcardText)
+                val decks = decksText.toIntOrNull()
+                when {
+                    player == null || player.size !in 2..10 -> { error = "Enter 2–10 valid player card ranks."; actionResult = null }
+                    up == null || up.size != 1 -> { error = "Enter one valid dealer upcard."; actionResult = null }
+                    decks == null || decks !in 1..8 -> { error = "Choose 1–8 decks."; actionResult = null }
+                    else -> {
+                        error = ""
+                        calculating = true
+                        scope.launch {
+                            actionResult = withContext(Dispatchers.Default) { BlackjackMath.analyzeActions(player, up.single(), decks, hitsSoft17, allowDouble = true, allowSurrender = allowSurrender) }
+                            if (actionResult == null) error = "Unable to evaluate this hand with the selected shoe composition."
+                            calculating = false
+                        }
+                    }
+                }
+            }, modifier = Modifier.fillMaxWidth(), enabled = !calculating) { Text(if (calculating) "ANALYZING…" else "ANALYZE PLAYER ACTIONS") }
+            actionResult?.let { analysis ->
+                Text("BEST MODELLED ACTION: ${analysis.bestAction}", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                ResultRow("Stand EV", "${blackjackFmt(analysis.standEv * 100)}%")
+                ResultRow("Hit EV", "${blackjackFmt(analysis.hitEv * 100)}%")
+                analysis.doubleEv?.let { ResultRow("Double EV", "${blackjackFmt(it * 100)}%") }
+                analysis.surrenderEv?.let { ResultRow("Surrender EV", "${blackjackFmt(it * 100)}%") }
+                Text("EV is net return per original unit wager. Double EV includes the doubled stake.", color = Muted, fontSize = 10.sp)
+            }
+            Button(onClick = {
                 if (calculating) return@Button
                 val player = BlackjackMath.parseRanks(playerText)
                 val up = BlackjackMath.parseRanks(upcardText)
@@ -83,6 +115,6 @@ internal fun BlackjackAnalysisScreen() {
             }
         }
     }
-    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Pair splitting, insurance, and natural-blackjack payout distinctions are not yet modelled. The model removes your visible cards and the dealer upcard from the selected finite shoe. It does not yet model insurance, surrender, or table-specific payout rules.")
+    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Pair splitting, insurance, and natural-blackjack payout distinctions are not yet modelled. Dealer probabilities and player-action EV use the selected finite shoe.")
 }
 private fun blackjackFmt(value: Double): String = String.format(java.util.Locale.CANADA, "%.2f", value)
