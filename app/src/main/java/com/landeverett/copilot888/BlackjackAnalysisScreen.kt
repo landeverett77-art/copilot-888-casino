@@ -45,7 +45,7 @@ internal fun BlackjackAnalysisScreen() {
     Text("Calculate the dealer's final-hand distribution after accounting for your visible cards.", color = Muted, fontSize = 12.sp)
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            OutlinedTextField(value = playerText, onValueChange = { playerText = it.uppercase().take(40); result = null; actionResult = null }, label = { Text("Your cards") }, placeholder = { Text("A, 7") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = playerText, onValueChange = { playerText = it.uppercase().take(40); result = null; actionResult = null; splitResult = null }, label = { Text("Your cards") }, placeholder = { Text("A, 7") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = upcardText, onValueChange = { upcardText = it.uppercase().take(3); result = null; actionResult = null }, label = { Text("Dealer upcard") }, placeholder = { Text("6") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = decksText, onValueChange = { decksText = it.filter(Char::isDigit).take(1); result = null; actionResult = null }, label = { Text("Decks (1–8)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
