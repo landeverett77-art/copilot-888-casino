@@ -46,11 +46,11 @@ internal fun BlackjackAnalysisScreen() {
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             OutlinedTextField(value = playerText, onValueChange = { playerText = it.uppercase().take(40); result = null; actionResult = null; splitResult = null }, label = { Text("Your cards") }, placeholder = { Text("A, 7") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = upcardText, onValueChange = { upcardText = it.uppercase().take(3); result = null; actionResult = null }, label = { Text("Dealer upcard") }, placeholder = { Text("6") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = decksText, onValueChange = { decksText = it.filter(Char::isDigit).take(1); result = null; actionResult = null }, label = { Text("Decks (1–8)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = upcardText, onValueChange = { upcardText = it.uppercase().take(3); result = null; actionResult = null; splitResult = null }, label = { Text("Dealer upcard") }, placeholder = { Text("6") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = decksText, onValueChange = { decksText = it.filter(Char::isDigit).take(1); result = null; actionResult = null; splitResult = null }, label = { Text("Decks (1–8)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilterChip(selected = !hitsSoft17, onClick = { hitsSoft17 = false; result = null; actionResult = null }, label = { Text("Dealer stands soft 17") })
-                androidx.compose.material3.FilterChip(selected = hitsSoft17, onClick = { hitsSoft17 = true; result = null; actionResult = null }, label = { Text("Dealer hits soft 17") })
+                androidx.compose.material3.FilterChip(selected = !hitsSoft17, onClick = { hitsSoft17 = false; result = null; actionResult = null; splitResult = null }, label = { Text("Dealer stands soft 17") })
+                androidx.compose.material3.FilterChip(selected = hitsSoft17, onClick = { hitsSoft17 = true; result = null; actionResult = null; splitResult = null }, label = { Text("Dealer hits soft 17") })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.FilterChip(selected = !allowSurrender, onClick = { allowSurrender = false; actionResult = null }, label = { Text("No surrender") })
@@ -60,12 +60,12 @@ internal fun BlackjackAnalysisScreen() {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.FilterChip(
                     selected = !splitTenValueCards,
-                    onClick = { splitTenValueCards = false },
+                    onClick = { splitTenValueCards = false; splitResult = null },
                     label = { Text("Exact rank") }
                 )
                 androidx.compose.material3.FilterChip(
                     selected = splitTenValueCards,
-                    onClick = { splitTenValueCards = true },
+                    onClick = { splitTenValueCards = true; splitResult = null },
                     label = { Text("Any 10-value pair") }
                 )
             }
@@ -198,6 +198,6 @@ internal fun BlackjackAnalysisScreen() {
             }
         }
     }
-    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Surrender assumes a late-surrender decision after a dealer blackjack peek when the dealer shows an Ace or ten-value card; disable that assumption in the math API to model early surrender. Split-pair eligibility can be checked using exact-rank or any-ten-value rules, but split-hand EV, insurance, and natural-blackjack payout distinctions are not yet modelled. Dealer probabilities and player-action EV use the selected finite shoe.")
+    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Split analysis currently evaluates exactly two eligible split hands, drawing each mandatory replacement card sequentially without replacement and standing both hands. It does not yet model post-split hits, doubles, resplits, split-ace restrictions, dealer-peek conditioning, insurance, or natural-blackjack payout distinctions. Treat the split result as a limited scenario, not a complete casino-rules strategy.")
 }
 private fun blackjackFmt(value: Double): String = String.format(java.util.Locale.CANADA, "%.2f", value)
