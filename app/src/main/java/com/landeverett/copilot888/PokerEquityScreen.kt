@@ -32,33 +32,37 @@ internal fun PokerEquityScreen() {
     var heroText by remember { mutableStateOf("AS KH") }
     var boardText by remember { mutableStateOf("QS JS 2H") }
     var opponentsText by remember { mutableStateOf("1") }
+    var rangeText by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<PokerEquity?>(null) }
     var error by remember { mutableStateOf("") }
     var calculating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     SectionTitle("POKER EQUITY")
-    Text("Estimate your share of the pot against randomly dealt opponent cards.", color = Muted, fontSize = 12.sp)
+    Text("Estimate your share against random cards or an explicit opponent range.", color = Muted, fontSize = 12.sp)
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             OutlinedTextField(value = heroText, onValueChange = { heroText = it.uppercase().take(16); result = null }, label = { Text("Your two cards") }, placeholder = { Text("AS KH") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = boardText, onValueChange = { boardText = it.uppercase().take(32); result = null }, label = { Text("Community cards (0–5)") }, placeholder = { Text("QS JS 2H") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = opponentsText, onValueChange = { opponentsText = it.filter(Char::isDigit).take(1); result = null }, label = { Text("Number of opponents") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = rangeText, onValueChange = { rangeText = it.uppercase().take(240); result = null }, label = { Text("Optional opponent combo range") }, placeholder = { Text("AS QD; KC KH@2") }, supportingText = { Text("Exact two-card combos separated by semicolons. Optional @weight; blank uses random cards.") }, modifier = Modifier.fillMaxWidth())
             Button(onClick = {
                 if (calculating) return@Button
                 val hero = PokerMath.parseCards(heroText)
                 val board = PokerMath.parseCards(boardText)
                 val opponents = opponentsText.toIntOrNull()
+                val range = if (rangeText.isBlank()) null else PokerMath.parseOpponentRange(rangeText)
                 when {
                     hero == null || hero.size != 2 -> { error = "Enter exactly two valid, distinct cards (e.g. AS KH)."; result = null }
                     board == null || board.size > 5 -> { error = "Enter zero to five valid community cards."; result = null }
                     (hero + board).distinct().size != hero.size + board.size -> { error = "A card cannot appear twice."; result = null }
                     opponents == null || opponents !in 1..9 -> { error = "Enter 1–9 opponents."; result = null }
+                    rangeText.isNotBlank() && range == null -> { error = "Use exact two-card combos separated by semicolons, e.g. AS QD; KC KH@2."; result = null }
                     else -> {
                         error = ""
                         calculating = true
                         scope.launch {
                             result = withContext(Dispatchers.Default) {
-                                PokerMath.estimateEquity(hero, board, opponents, 20_000)
+                                PokerMath.estimateEquity(hero, board, opponents, 20_000, opponentRange = range)
                             }
                             calculating = false
                         }
@@ -74,7 +78,7 @@ internal fun PokerEquityScreen() {
                 ResultRow("Tie", "${pokerFmt(equity.tiePercent)}%", Color.White)
                 ResultRow("Lose", "${pokerFmt(equity.lossPercent)}%", Warning)
                 ResultRow("Pot equity (ties split)", "${pokerFmt(equity.potEquityPercent)}%", Gold)
-                Text("Opponent cards are assumed uniformly random. Real opponent ranges can materially change these estimates.", color = Muted, fontSize = 11.sp)
+                Text(if (equity.rangeAware) "Range-weighted mode: listed combos are sampled by relative weight after excluding dealt cards. This is your assumed range, not observed opponent information." else "Opponent cards are assumed uniformly random. Real opponent ranges can materially change these estimates.", color = Muted, fontSize = 11.sp)
             }
         }
     }
