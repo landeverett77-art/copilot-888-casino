@@ -69,17 +69,20 @@ internal fun BlackjackAnalysisScreen() {
                 )
             }
             val exactInputRanks = BlackjackMath.parseExactRanks(playerText)
-            val splitEligible = exactInputRanks?.let {
-                BlackjackMath.isSplittablePair(it, BlackjackSplitRules(splitTenValueCards = splitTenValueCards))
-            } == true
+            val splitEligibility = exactInputRanks?.let {
+                BlackjackMath.splitEligibility(
+                    it,
+                    BlackjackSplitRules(splitTenValueCards = splitTenValueCards)
+                )
+            }
             Text(
                 when {
                     exactInputRanks == null -> "Enter valid card ranks to check pair eligibility."
-                    exactInputRanks.size != 2 -> "Pair eligibility appears when exactly two starting cards are entered."
-                    splitEligible -> "PAIR ELIGIBLE under the selected rule. Split EV is not yet calculated."
-                    else -> "Not a splittable pair under the selected rule."
+                    splitEligibility == null -> "Pair eligibility appears when exactly two starting cards are entered."
+                    splitEligibility.eligible -> "PAIR ELIGIBLE (${splitEligibility.pairRank}). Split EV is not yet calculated."
+                    else -> splitEligibility.explanation
                 },
-                color = if (splitEligible) Good else Muted,
+                color = if (splitEligibility?.eligible == true) Good else Muted,
                 fontSize = 11.sp
             )
             Button(onClick = {
