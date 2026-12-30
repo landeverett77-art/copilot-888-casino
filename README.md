@@ -9,6 +9,7 @@ Help users make better-informed gambling decisions by explaining odds, comparing
 - Decision dashboard: overview panel, honest empty-state session/record metrics, quick links to the core tools, and a probability-focused insight card.
 - Bet value analyzer: stake, decimal odds, user-estimated win probability, break-even probability, potential net win, expected value, and expected return.
 - Slot paytable analyzer: editable outcome rows, payout multipliers, optional outcome probabilities, theoretical RTP, any-return hit frequency, profit-making hit frequency, and expected net per spin when a complete probability model is supplied.
+- Separate fields for operator-disclosed RTP and hit frequency, with a source note; entered disclosures are not presented as independently verified.
 - Slot math engine: exact enumeration of a single payline from supplied reel strips with uniformly likely stops and explicit symbol-combination pay rules. Bonus rounds, wild/scatter behavior, weighted stops, and feature-state transitions are not inferred.
 - Strategy workspace for future rule-specific blackjack analysis, poker hand equity, and sports/event odds comparison.
 - Session-tracking and learning sections outlining planned tools and core probability concepts.
