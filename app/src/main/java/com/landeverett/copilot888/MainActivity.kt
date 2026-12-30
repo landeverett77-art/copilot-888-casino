@@ -240,6 +240,8 @@ private fun AnalyzeScreen() {
         InfoCard("Check your inputs", "Stake must be positive, decimal odds must be greater than 1.00, and probability must be between 0 and 100.")
     }
     InfoCard("What this can and cannot do", "Copilot can compare supplied odds and probability estimates. It cannot predict random casino outcomes or make a negative-expectation game profitable.")
+
+    SlotAnalysisScreen()
 }
 
 @Composable
