@@ -248,7 +248,7 @@ private fun AnalyzeScreen() {
 private fun StrategyScreen() {
     SectionTitle("STRATEGY WORKSPACE")
     InfoCard("Blackjack", "Add rule-specific basic strategy charts and hand analysis. Recommendations depend on deck count, dealer soft-17 rule, doubling, splitting, and surrender rules.")
-    InfoCard("Poker", "Add hand-equity calculations using known cards and opponent ranges. Equity is a probability estimate, not a guarantee of winning a hand.")
+    PokerEquityScreen()
     InfoCard("Sports & event odds", "Compare decimal, fractional, and American odds; remove bookmaker margin; compare prices across sources when reliable odds feeds are connected.")
     InfoCard("Slots & roulette", "These are chance-based games. A history of spins or results does not reveal a predictable next outcome.")
 }
