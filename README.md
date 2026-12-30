@@ -46,3 +46,6 @@ The probability is supplied by the user. It is not a Copilot prediction. Positiv
 `gradle --no-daemon assembleDebug`
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Device requirements
+Copilot 888's probability, odds, and strategy calculations are software-only and do not require a cellular modem, Bluetooth, GPS, camera, or external hardware. Hardware readings are not used as inputs; unavailable device hardware therefore does not produce misleading blank telemetry.
