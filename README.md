@@ -8,6 +8,8 @@ Help users make better-informed gambling decisions by explaining odds, comparing
 ## Current app foundation
 - Decision dashboard: overview panel, honest empty-state session/record metrics, quick links to the core tools, and a probability-focused insight card.
 - Bet value analyzer: stake, decimal odds, user-estimated win probability, break-even probability, potential net win, expected value, and expected return.
+- Slot paytable analyzer: editable outcome rows, payout multipliers, optional outcome probabilities, theoretical RTP, any-return hit frequency, profit-making hit frequency, and expected net per spin when a complete probability model is supplied.
+- Slot math engine: exact enumeration of a single payline from supplied reel strips with uniformly likely stops and explicit symbol-combination pay rules. Bonus rounds, wild/scatter behavior, weighted stops, and feature-state transitions are not inferred.
 - Strategy workspace for future rule-specific blackjack analysis, poker hand equity, and sports/event odds comparison.
 - Session-tracking and learning sections outlining planned tools and core probability concepts.
 - Native Android Compose interface and APK build workflow.
@@ -21,6 +23,8 @@ For decimal odds (d), stake (s), and estimated win probability (p):
 The probability is supplied by the user. It is not a Copilot prediction. Positive expected value is meaningful only if the probability estimate is well-calibrated and the odds/rules are accurate.
 
 ## Important limits
+- A slot paytable alone does not determine RTP or hit frequency. The app reports unknown rather than inventing probabilities when reel weights or complete outcome data are absent.
+- Exact reel enumeration currently models one payline with independent, uniformly selected stops and explicit symbol-combination rules. Real games with bonus rounds, wilds, scatters, weighted stops, or stateful features require those mechanics to be modelled before the result can represent the whole game.
 - Slot and roulette outcomes are random; previous results do not predict the next spin.
 - Strategy can matter in some skill-influenced games, but the correct analysis depends on exact rules and conditions.
 - Do not describe any feature as a guaranteed winning system or use fabricated signals, streaks, or predictions.
