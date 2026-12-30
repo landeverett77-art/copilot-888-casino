@@ -2,11 +2,17 @@ package com.landeverett.copilot888
 
 import kotlin.random.Random
 
-data class PokerEquity(val wins: Int, val ties: Int, val losses: Int, val trials: Int) {
+data class PokerEquity(
+    val wins: Int,
+    val ties: Int,
+    val losses: Int,
+    val trials: Int,
+    val potSharePercent: Double
+) {
     val winPercent get() = wins.toDouble() * 100.0 / trials
     val tiePercent get() = ties.toDouble() * 100.0 / trials
     val lossPercent get() = losses.toDouble() * 100.0 / trials
-    val potEquityPercent get() = (wins + ties.toDouble() / 2.0) * 100.0 / trials
+    val potEquityPercent get() = potSharePercent
 }
 
 data class PokerCard(val rank: Int, val suit: Char) {
@@ -98,32 +104,28 @@ object PokerMath {
         var wins = 0
         var ties = 0
         var losses = 0
+        var potShareTotal = 0.0
         repeat(trials) {
             deck.shuffle(random)
             val completedBoard = board + deck.take(missingBoard)
             var cursor = missingBoard
             val heroValue = evaluate(hero + completedBoard) ?: return null
-            var best = heroValue
-            var heroTied = false
-            var heroLost = false
+            val opponentValues = ArrayList<HandValue>(opponents)
             repeat(opponents) {
                 val opponent = deck.subList(cursor, cursor + 2)
                 cursor += 2
-                val value = evaluate(opponent + completedBoard) ?: return null
-                if (value > best) {
-                    best = value
-                    heroTied = false
-                    heroLost = true
-                } else if (value == best) {
-                    heroTied = true
-                }
+                opponentValues += evaluate(opponent + completedBoard) ?: return null
             }
-            when {
-                heroLost -> losses++
-                heroTied -> ties++
-                else -> wins++
+            val allValues = opponentValues + heroValue
+            val best = allValues.maxOrNull() ?: return null
+            val winnerCount = allValues.count { it == best }
+            if (heroValue == best) {
+                potShareTotal += 1.0 / winnerCount
+                if (winnerCount == 1) wins++ else ties++
+            } else {
+                losses++
             }
         }
-        return PokerEquity(wins, ties, losses, trials)
+        return PokerEquity(wins, ties, losses, trials, potShareTotal * 100.0 / trials)
     }
 }
