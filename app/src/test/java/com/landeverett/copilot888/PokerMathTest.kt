@@ -43,4 +43,40 @@ class PokerMathTest {
         assertEquals(100.0, first!!.winPercent + first.tiePercent + first.lossPercent, 0.000001)
         assertTrue(first.potEquityPercent in 0.0..100.0)
     }
+
+    @Test
+    fun parsesWeightedExactOpponentCombos() {
+        val range = PokerMath.parseOpponentRange("AS QD; KC KH@2")
+        assertNotNull(range)
+        assertEquals(2, range!!.size)
+        assertEquals(1.0, range[0].weight, 0.0)
+        assertEquals(2.0, range[1].weight, 0.0)
+        assertNull(PokerMath.parseOpponentRange("AS QD; AS QD"))
+        assertNull(PokerMath.parseOpponentRange("AS QD@0"))
+        assertNull(PokerMath.parseOpponentRange("AKs"))
+    }
+
+    @Test
+    fun weightedRangeEquityIsReproducible() {
+        val hero = cards("AS KH")
+        val board = cards("QS JS 2H")
+        val range = requireNotNull(PokerMath.parseOpponentRange("AC AD; KC KD@2; 9C 9D"))
+        val first = PokerMath.estimateEquity(hero, board, 1, 800, 77, range)
+        val second = PokerMath.estimateEquity(hero, board, 1, 800, 77, range)
+        assertNotNull(first)
+        assertEquals(first, second)
+        assertTrue(first!!.rangeAware)
+        assertTrue(first.potEquityPercent in 0.0..100.0)
+        assertEquals(100.0, first.winPercent + first.tiePercent + first.lossPercent, 0.000001)
+    }
+
+    @Test
+    fun rejectsRangesContainingKnownCardsAndImpossibleMultiwayRanges() {
+        val hero = cards("AS KH")
+        val board = cards("QS JS 2H")
+        val known = requireNotNull(PokerMath.parseOpponentRange("AS QD"))
+        assertNull(PokerMath.estimateEquity(hero, board, 1, 100, 1, known))
+        val impossible = requireNotNull(PokerMath.parseOpponentRange("AC AD"))
+        assertNull(PokerMath.estimateEquity(hero, board, 2, 100, 1, impossible))
+    }
 }
