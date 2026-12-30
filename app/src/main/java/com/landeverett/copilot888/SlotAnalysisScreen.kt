@@ -35,6 +35,9 @@ private data class SlotRowState(
 @Composable
 internal fun SlotAnalysisScreen() {
     var stakeText by remember { mutableStateOf("1.00") }
+    var disclosedRtpText by remember { mutableStateOf("") }
+    var disclosedHitText by remember { mutableStateOf("") }
+    var disclosureSource by remember { mutableStateOf("") }
     val rows = remember {
         mutableStateListOf(
             SlotRowState("No return", "", "0"),
@@ -54,6 +57,18 @@ internal fun SlotAnalysisScreen() {
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             SlotNumberField("Cost per spin", stakeText, { stakeText = it }, "1.00")
+            Text("PUBLISHED MACHINE INFORMATION (OPTIONAL)", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            SlotNumberField("Disclosed RTP (%)", disclosedRtpText, { disclosedRtpText = it }, "Not displayed")
+            SlotNumberField("Disclosed hit frequency (%)", disclosedHitText, { disclosedHitText = it }, "Not displayed")
+            OutlinedTextField(
+                value = disclosureSource,
+                onValueChange = { disclosureSource = it.take(160) },
+                label = { Text("Source / game information reference") },
+                placeholder = { Text("e.g. in-game rules screen") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("Entered disclosures are shown separately from calculations. Copilot does not independently verify the source.", color = Soft, fontSize = 10.sp)
             Text("OUTCOME / PAYTABLE", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Text("Probability is the chance of this exact outcome. Total return multiplier includes the stake returned. For example, 5.0 means 5× total return.", color = Soft, fontSize = 10.sp)
             rows.forEachIndexed { index, row ->
@@ -99,6 +114,26 @@ internal fun SlotAnalysisScreen() {
             }
         }
         is SlotAnalysisResult.Incomplete -> InfoCard("Probability not established", result.reason)
+    }
+    val disclosedRtp = disclosedRtpText.toDoubleOrNull()?.takeIf { it in 0.0..2000.0 }
+    val disclosedHit = disclosedHitText.toDoubleOrNull()?.takeIf { it in 0.0..100.0 }
+    if (disclosedRtp != null || disclosedHit != null) {
+        Card(colors = CardDefaults.cardColors(containerColor = PanelRaised), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("ENTERED MACHINE DISCLOSURES", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                disclosedRtp?.let {
+                    ResultRow("Published RTP entered", "${slotFmt(it)}%")
+                    ResultRow("Expected net per spin at this RTP", slotMoney((stake ?: 0.0) * (it / 100.0 - 1.0)), if (it >= 100.0) Good else Warning)
+                }
+                disclosedHit?.let { ResultRow("Published hit frequency entered", "${slotFmt(it)}%") }
+                Text(
+                    if (disclosureSource.isBlank()) "Source not recorded. Treat these figures as unverified user-entered disclosures."
+                    else "Source note: $disclosureSource. The entered figures have not been independently verified.",
+                    color = Muted,
+                    fontSize = 10.sp
+                )
+            }
+        }
     }
     InfoCard("Paytable-only mode", "When a cabinet shows symbol payouts but not reel weights, outcome frequencies, or complete bonus math, Copilot can record and compare the payouts but cannot honestly calculate exact RTP or hit frequency.")
     InfoCard("What counts as a hit?", "Any-return frequency includes every spin that returns something, even less than the wager. Profit-making frequency counts only outcomes returning more than the wager. Neither is the same as RTP.")
