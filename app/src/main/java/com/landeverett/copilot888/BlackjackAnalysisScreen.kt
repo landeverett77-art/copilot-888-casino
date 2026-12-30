@@ -115,6 +115,6 @@ internal fun BlackjackAnalysisScreen() {
             }
         }
     }
-    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Pair splitting, insurance, and natural-blackjack payout distinctions are not yet modelled. Dealer probabilities and player-action EV use the selected finite shoe.")
+    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Surrender assumes a late-surrender decision after a dealer blackjack peek when the dealer shows an Ace or ten-value card; disable that assumption in the math API to model early surrender. Pair splitting, insurance, and natural-blackjack payout distinctions are not yet modelled. Dealer probabilities and player-action EV use the selected finite shoe.")
 }
 private fun blackjackFmt(value: Double): String = String.format(java.util.Locale.CANADA, "%.2f", value)
