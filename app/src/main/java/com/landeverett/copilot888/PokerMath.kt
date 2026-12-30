@@ -47,7 +47,7 @@ object PokerMath {
         return if (cards.distinct().size == cards.size) cards else null
     }
 
-    fun evaluate(cards: List<PokerCard>): HandValue? {
+    internal fun evaluate(cards: List<PokerCard>): HandValue? {
         if (cards.size !in 5..7 || cards.distinct().size != cards.size) return null
         var best: HandValue? = null
         for (a in 0 until cards.size - 4)
