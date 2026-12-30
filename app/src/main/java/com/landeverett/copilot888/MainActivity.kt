@@ -250,7 +250,8 @@ private fun StrategyScreen() {
     BlackjackAnalysisScreen()
     PokerEquityScreen()
     InfoCard("Sports & event odds", "Compare decimal, fractional, and American odds; remove bookmaker margin; compare prices across sources when reliable odds feeds are connected.")
-    InfoCard("Slots & roulette", "These are chance-based games. A history of spins or results does not reveal a predictable next outcome.")
+    RouletteAnalysisScreen()
+    InfoCard("Slots", "Use the paytable analyzer to compare published payouts and calculate RTP only when complete outcome probabilities or a valid reel model are available. Previous spins do not predict the next result.")
 }
 
 @Composable
