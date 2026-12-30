@@ -109,6 +109,15 @@ class BlackjackMathTest {
     }
 
     @Test
+    fun splitStandOnlyTreatsIdenticalSplitHandsSymmetrically() {
+        val result = BlackjackMath.analyzeSplitStandOnly(
+            listOf("8", "8"), "6", decks = 1
+        )
+        assertNotNull(result)
+        assertEquals(result!!.handOneEv, result.handTwoEv, 0.000001)
+    }
+
+    @Test
     fun splitStandOnlyRejectsNonPairsAndInvalidDeckCounts() {
         assertNull(BlackjackMath.analyzeSplitStandOnly(listOf("K", "Q"), "6", decks = 1))
         assertNull(BlackjackMath.analyzeSplitStandOnly(listOf("8", "8"), "6", decks = 0))
