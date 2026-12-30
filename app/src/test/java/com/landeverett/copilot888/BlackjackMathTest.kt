@@ -94,6 +94,39 @@ class BlackjackMathTest {
     }
 
     @Test
+    fun splitStandOnlyEvUsesBothHandsAndFiniteShoe() {
+        val result = BlackjackMath.analyzeSplitStandOnly(
+            listOf("8", "8"), "6", decks = 1
+        )
+        assertNotNull(result)
+        assertTrue(result!!.expectedNetReturn in -2.0..2.0)
+        assertEquals(
+            result.handOneEv + result.handTwoEv,
+            result.expectedNetReturn,
+            0.000001
+        )
+        assertEquals("8", result.pairRank)
+    }
+
+    @Test
+    fun splitStandOnlyRejectsNonPairsAndInvalidDeckCounts() {
+        assertNull(BlackjackMath.analyzeSplitStandOnly(listOf("K", "Q"), "6", decks = 1))
+        assertNull(BlackjackMath.analyzeSplitStandOnly(listOf("8", "8"), "6", decks = 0))
+    }
+
+    @Test
+    fun splitStandOnlyHonoursAnyTenValuePairRule() {
+        val exact = BlackjackMath.analyzeSplitStandOnly(listOf("K", "Q"), "6", decks = 1)
+        val value = BlackjackMath.analyzeSplitStandOnly(
+            listOf("K", "Q"), "6", decks = 1,
+            rules = BlackjackSplitRules(splitTenValueCards = true)
+        )
+        assertNull(exact)
+        assertNotNull(value)
+        assertEquals("K", value!!.pairRank)
+    }
+
+    @Test
     fun splitEligibilityExplainsExactAndValuePairRules() {
         val exact = BlackjackMath.splitEligibility(listOf("K", "Q"))
         val value = BlackjackMath.splitEligibility(
