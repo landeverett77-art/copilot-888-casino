@@ -36,15 +36,6 @@ data class BlackjackDealerDistribution(
         val player = playerCards.map { parseRanks(it)?.singleOrNull() ?: return null }
         val up = parseRanks(dealerUpcard)?.singleOrNull() ?: return null
         if (decks !in 1..8 || player.size !in 2..10) return null
-        val initialCounts = MutableList(10) { 4 * decks }
-        initialCounts[8] = 16 * decks
-        (player + up).forEach { rank ->
-            val index = labels.indexOf(rank)
-            if (index < 0) return null
-            initialCounts[index]--
-            if (initialCounts[index] < 0) return null
-        }
-
         fun dealerEv(hand: List<String>): Double {
             val value = playerValue(hand)
             if (value.bust) return -1.0
@@ -77,6 +68,7 @@ data class BlackjackDealerDistribution(
         fun hitEv(hand: List<String>): Double {
             val value = playerValue(hand)
             if (value.bust) return -1.0
+            if (value.total == 21) return dealerEv(hand)
             val key = hand.sorted().joinToString(",")
             memo[key]?.let { return it }
             val counts = remainingCounts(hand) ?: return Double.NaN
