@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun BlackjackAnalysisScreen() {
@@ -31,6 +35,8 @@ internal fun BlackjackAnalysisScreen() {
     var hitsSoft17 by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<BlackjackDealerDistribution?>(null) }
     var error by remember { mutableStateOf("") }
+    var calculating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     SectionTitle("BLACKJACK DEALER ODDS")
     Text("Calculate the dealer's final-hand distribution after accounting for your visible cards.", color = Muted, fontSize = 12.sp)
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
@@ -43,6 +49,7 @@ internal fun BlackjackAnalysisScreen() {
                 androidx.compose.material3.FilterChip(selected = hitsSoft17, onClick = { hitsSoft17 = true; result = null }, label = { Text("Dealer hits soft 17") })
             }
             Button(onClick = {
+                if (calculating) return@Button
                 val player = BlackjackMath.parseRanks(playerText)
                 val up = BlackjackMath.parseRanks(upcardText)
                 val decks = decksText.toIntOrNull()
@@ -51,11 +58,20 @@ internal fun BlackjackAnalysisScreen() {
                     up == null || up.size != 1 -> { error = "Enter one valid dealer upcard."; result = null }
                     decks == null || decks !in 1..8 -> { error = "Choose 1–8 decks."; result = null }
                     else -> {
-                        result = BlackjackMath.dealerDistribution(player, up.single(), decks, hitsSoft17)
-                        error = if (result == null) "The entered cards exceed the available deck composition." else ""
+                        error = ""
+                        calculating = true
+                        scope.launch {
+                            result = withContext(Dispatchers.Default) {
+                                BlackjackMath.dealerDistribution(player, up.single(), decks, hitsSoft17)
+                            }
+                            if (result == null) error = "The entered cards exceed the available deck composition."
+                            calculating = false
+                        }
                     }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("CALCULATE DEALER ODDS") }
+            }, modifier = Modifier.fillMaxWidth(), enabled = !calculating) {
+                Text(if (calculating) "CALCULATING…" else "CALCULATE DEALER ODDS")
+            }
             if (error.isNotBlank()) Text(error, color = Warning, fontSize = 12.sp)
             result?.let { odds ->
                 Text("FINITE-SHOE PROBABILITY MODEL", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
