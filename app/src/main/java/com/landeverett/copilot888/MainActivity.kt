@@ -251,6 +251,7 @@ private fun StrategyScreen() {
     PokerEquityScreen()
     SportsOddsAnalysisScreen()
     RouletteAnalysisScreen()
+    ProvablyFairVerifierScreen()
     InfoCard("Slots", "Use the paytable analyzer to compare published payouts and calculate RTP only when complete outcome probabilities or a valid reel model are available. Previous spins do not predict the next result.")
 }
 
