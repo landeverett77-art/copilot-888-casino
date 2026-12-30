@@ -52,11 +52,34 @@ class BlackjackMathTest {
     @Test
     fun surrenderIsOptionalAndUsesHalfUnitLoss() {
         val hand = requireNotNull(BlackjackMath.parseRanks("10, 6"))
-        val without = BlackjackMath.analyzeActions(hand, "10", allowSurrender = false)
-        val with = BlackjackMath.analyzeActions(hand, "10", allowSurrender = true)
+        val without = BlackjackMath.analyzeActions(hand, "6", allowSurrender = false)
+        val with = BlackjackMath.analyzeActions(hand, "6", allowSurrender = true)
         assertNotNull(without)
         assertNotNull(with)
         assertNull(without!!.surrenderEv)
         assertEquals(-0.5, with!!.surrenderEv!!, 0.0)
+    }
+
+    @Test
+    fun lateSurrenderAccountsForDealerBlackjackPeek() {
+        val hand = requireNotNull(BlackjackMath.parseRanks("10, 6"))
+        val result = BlackjackMath.analyzeActions(
+            hand, "10", decks = 1, allowSurrender = true,
+            dealerChecksForBlackjack = true
+        )
+        assertNotNull(result)
+        // Four aces remain among 49 unseen cards; blackjack loses the full unit.
+        assertEquals(-0.5 - 0.5 * (4.0 / 49.0), result!!.surrenderEv!!, 0.000001)
+    }
+
+    @Test
+    fun earlySurrenderCanBeModelledWithoutDealerPeek() {
+        val hand = requireNotNull(BlackjackMath.parseRanks("10, 6"))
+        val result = BlackjackMath.analyzeActions(
+            hand, "10", decks = 1, allowSurrender = true,
+            dealerChecksForBlackjack = false
+        )
+        assertNotNull(result)
+        assertEquals(-0.5, result!!.surrenderEv!!, 0.0)
     }
 }
