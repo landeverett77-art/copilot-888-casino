@@ -34,6 +34,12 @@ data class BlackjackSplitRules(
     init { require(maxHands in 2..4) }
 }
 
+data class BlackjackSplitEligibility(
+    val eligible: Boolean,
+    val pairRank: String? = null,
+    val explanation: String
+)
+
 object BlackjackMath {
     private val labels = listOf("2","3","4","5","6","7","8","9","10","A")
 
@@ -75,15 +81,30 @@ object BlackjackMath {
         else -> rank.toIntOrNull()?.takeIf { it in 2..9 }
     }
 
-    /** True only when the first two cards satisfy the selected pair rule. */
-    fun isSplittablePair(cards: List<String>, rules: BlackjackSplitRules = BlackjackSplitRules()): Boolean {
-        if (cards.size != 2) return false
-        val ranks = parseExactRanks(cards.joinToString(" ")) ?: return false
-        return if (rules.splitTenValueCards) {
-            val first = cardValue(ranks[0])
-            first != null && first == cardValue(ranks[1])
-        } else ranks[0] == ranks[1]
+    /** Explains whether the starting two cards satisfy the configured casino pair rule. */
+    fun splitEligibility(
+        cards: List<String>,
+        rules: BlackjackSplitRules = BlackjackSplitRules()
+    ): BlackjackSplitEligibility {
+        if (cards.size != 2) {
+            return BlackjackSplitEligibility(false, explanation = "Exactly two starting cards are required.")
+        }
+        val ranks = parseExactRanks(cards.joinToString(" "))
+            ?: return BlackjackSplitEligibility(false, explanation = "One or more card ranks are invalid.")
+        val sameExactRank = ranks[0] == ranks[1]
+        val sameValue = cardValue(ranks[0]) != null && cardValue(ranks[0]) == cardValue(ranks[1])
+        val eligible = if (rules.splitTenValueCards) sameValue else sameExactRank
+        if (!eligible) {
+            val rule = if (rules.splitTenValueCards) "same card value" else "same exact rank"
+            return BlackjackSplitEligibility(false, explanation = "The cards do not match the $rule rule.")
+        }
+        val label = if (sameExactRank) ranks[0] else "10-value"
+        return BlackjackSplitEligibility(true, label, "Eligible to split under the selected pair rule.")
     }
+
+    /** True only when the first two cards satisfy the selected pair rule. */
+    fun isSplittablePair(cards: List<String>, rules: BlackjackSplitRules = BlackjackSplitRules()): Boolean =
+        splitEligibility(cards, rules).eligible
 
     /** Whether a newly drawn matching card can create another split hand. */
     fun canResplit(
