@@ -82,4 +82,42 @@ class BlackjackMathTest {
         assertNotNull(result)
         assertEquals(-0.5, result!!.surrenderEv!!, 0.0)
     }
+
+    @Test
+    fun splitEligibilityPreservesExactTenValueRanks() {
+        val exactRules = BlackjackSplitRules()
+        val valueRules = BlackjackSplitRules(splitTenValueCards = true)
+        assertTrue(BlackjackMath.isSplittablePair(listOf("K", "K"), exactRules))
+        assertTrue(!BlackjackMath.isSplittablePair(listOf("K", "Q"), exactRules))
+        assertTrue(BlackjackMath.isSplittablePair(listOf("K", "Q"), valueRules))
+        assertTrue(BlackjackMath.isSplittablePair(listOf("10", "10"), exactRules))
+    }
+
+    @Test
+    fun splitRulesRespectHandCapAndAceRestrictions() {
+        val rules = BlackjackSplitRules(maxHands = 3, allowResplitAces = false)
+        assertTrue(BlackjackMath.canResplit(listOf("8", "8"), 1, rules))
+        assertTrue(BlackjackMath.canResplit(listOf("8", "8"), 2, rules))
+        assertTrue(!BlackjackMath.canResplit(listOf("8", "8"), 3, rules))
+        assertTrue(!BlackjackMath.canResplit(listOf("A", "A"), 1, rules, isSplitAceHand = true))
+        assertTrue(BlackjackMath.canResplit(
+            listOf("A", "A"), 1,
+            rules.copy(allowResplitAces = true), isSplitAceHand = true
+        ))
+    }
+
+    @Test
+    fun splitAceDrawPermissionFollowsConfiguredRule() {
+        val oneCardRules = BlackjackSplitRules(hitSplitAces = false)
+        val hitRules = BlackjackSplitRules(hitSplitAces = true)
+        assertTrue(!BlackjackMath.splitAceMayReceiveAnotherCard(true, oneCardRules))
+        assertTrue(BlackjackMath.splitAceMayReceiveAnotherCard(true, hitRules))
+        assertTrue(BlackjackMath.splitAceMayReceiveAnotherCard(false, oneCardRules))
+    }
+
+    @Test
+    fun exactRankParserRetainsFaceCardIdentity() {
+        assertEquals(listOf("K", "Q", "10", "A"), BlackjackMath.parseExactRanks("K Q T ACE"))
+        assertNull(BlackjackMath.parseExactRanks("K X"))
+    }
 }
