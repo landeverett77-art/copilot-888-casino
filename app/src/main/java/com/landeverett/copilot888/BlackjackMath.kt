@@ -47,7 +47,7 @@ object BlackjackMath {
         }
         val memo = HashMap<State, Map<Int, Double>>()
         fun handValue(total: Int, usableAce: Boolean, rank: String): Pair<Int, Boolean> {
-            var nextTotal = total + if (rank == "A") 11 else rank.toInt()
+            var nextTotal = total + if (rank == "A" && usableAce) 1 else if (rank == "A") 11 else rank.toInt()
             var nextUsable = usableAce || rank == "A"
             if (nextTotal > 21 && nextUsable) {
                 nextTotal -= 10
