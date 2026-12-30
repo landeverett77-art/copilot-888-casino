@@ -45,27 +45,29 @@ internal fun BlackjackAnalysisScreen() {
     Text("Calculate the dealer's final-hand distribution after accounting for your visible cards.", color = Muted, fontSize = 12.sp)
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            OutlinedTextField(value = playerText, onValueChange = { playerText = it.uppercase().take(40); result = null; actionResult = null; splitResult = null }, label = { Text("Your cards") }, placeholder = { Text("A, 7") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = upcardText, onValueChange = { upcardText = it.uppercase().take(3); result = null; actionResult = null; splitResult = null }, label = { Text("Dealer upcard") }, placeholder = { Text("6") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = decksText, onValueChange = { decksText = it.filter(Char::isDigit).take(1); result = null; actionResult = null; splitResult = null }, label = { Text("Decks (1–8)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = playerText, onValueChange = { playerText = it.uppercase().take(40); result = null; actionResult = null; splitResult = null }, label = { Text("Your cards") }, enabled = !calculating, placeholder = { Text("A, 7") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = upcardText, onValueChange = { upcardText = it.uppercase().take(3); result = null; actionResult = null; splitResult = null }, label = { Text("Dealer upcard") }, enabled = !calculating, placeholder = { Text("6") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = decksText, onValueChange = { decksText = it.filter(Char::isDigit).take(1); result = null; actionResult = null; splitResult = null }, label = { Text("Decks (1–8)") }, enabled = !calculating, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilterChip(selected = !hitsSoft17, onClick = { hitsSoft17 = false; result = null; actionResult = null; splitResult = null }, label = { Text("Dealer stands soft 17") })
-                androidx.compose.material3.FilterChip(selected = hitsSoft17, onClick = { hitsSoft17 = true; result = null; actionResult = null; splitResult = null }, label = { Text("Dealer hits soft 17") })
+                androidx.compose.material3.FilterChip(selected = !hitsSoft17, onClick = { hitsSoft17 = false; result = null; actionResult = null; splitResult = null }, enabled = !calculating, label = { Text("Dealer stands soft 17") })
+                androidx.compose.material3.FilterChip(selected = hitsSoft17, onClick = { hitsSoft17 = true; result = null; actionResult = null; splitResult = null }, enabled = !calculating, label = { Text("Dealer hits soft 17") })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilterChip(selected = !allowSurrender, onClick = { allowSurrender = false; actionResult = null }, label = { Text("No surrender") })
-                androidx.compose.material3.FilterChip(selected = allowSurrender, onClick = { allowSurrender = true; actionResult = null }, label = { Text("Surrender allowed") })
+                androidx.compose.material3.FilterChip(selected = !allowSurrender, onClick = { allowSurrender = false; actionResult = null }, enabled = !calculating, label = { Text("No surrender") })
+                androidx.compose.material3.FilterChip(selected = allowSurrender, onClick = { allowSurrender = true; actionResult = null }, enabled = !calculating, label = { Text("Surrender allowed") })
             }
             Text("SPLIT PAIR RULE (ELIGIBILITY ONLY)", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.FilterChip(
                     selected = !splitTenValueCards,
                     onClick = { splitTenValueCards = false; splitResult = null },
+                    enabled = !calculating,
                     label = { Text("Exact rank") }
                 )
                 androidx.compose.material3.FilterChip(
                     selected = splitTenValueCards,
                     onClick = { splitTenValueCards = true; splitResult = null },
+                    enabled = !calculating,
                     label = { Text("Any 10-value pair") }
                 )
             }
