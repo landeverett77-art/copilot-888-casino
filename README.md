@@ -11,7 +11,9 @@ Help users make better-informed gambling decisions by explaining odds, comparing
 - Slot paytable analyzer: editable outcome rows, payout multipliers, optional outcome probabilities, theoretical RTP, any-return hit frequency, profit-making hit frequency, and expected net per spin when a complete probability model is supplied.
 - Separate fields for operator-disclosed RTP and hit frequency, with a source note; entered disclosures are not presented as independently verified.
 - Slot math engine: exact enumeration of a single payline from supplied reel strips with uniformly likely stops and explicit symbol-combination pay rules. Bonus rounds, wild/scatter behavior, weighted stops, and feature-state transitions are not inferred.
-- Strategy workspace for future rule-specific blackjack analysis, poker hand equity, and sports/event odds comparison.
+- Poker engine: Texas Hold'em five-to-seven-card hand evaluation, wheel straights, full hand-category and kicker comparison, and Monte Carlo win/tie/loss plus pot-equity estimates against uniformly random opponent hands.
+- Poker quick calculator integrated into the Strategy workspace; accepts hero cards, 0–5 community cards, and 1–9 opponents. Estimates are explicitly labelled as random-opponent simulations, not opponent-range predictions.
+- Strategy workspace for future rule-specific blackjack analysis and sports/event odds comparison.
 - Session-tracking and learning sections outlining planned tools and core probability concepts.
 - Native Android Compose interface and APK build workflow.
 
