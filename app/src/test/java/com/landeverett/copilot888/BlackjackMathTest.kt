@@ -185,4 +185,20 @@ class BlackjackMathTest {
         assertEquals(listOf("K", "Q", "10", "A"), BlackjackMath.parseExactRanks("K Q T ACE"))
         assertNull(BlackjackMath.parseExactRanks("K X"))
     }
+
+    @Test
+    fun splitStandOnlyTreatsTenValueRanksEquivalentlyWhenRuleAllowsThem() {
+        val rules = BlackjackSplitRules(splitTenValueCards = true)
+        val sameRank = BlackjackMath.analyzeSplitStandOnly(
+            listOf("K", "K"), "6", decks = 1, rules = rules
+        )
+        val mixedRanks = BlackjackMath.analyzeSplitStandOnly(
+            listOf("K", "Q"), "6", decks = 1, rules = rules
+        )
+        assertNotNull(sameRank)
+        assertNotNull(mixedRanks)
+        assertEquals(sameRank!!.expectedNetReturn, mixedRanks!!.expectedNetReturn, 0.000001)
+        assertEquals(sameRank.handOneEv, mixedRanks.handOneEv, 0.000001)
+        assertEquals(sameRank.handTwoEv, mixedRanks.handTwoEv, 0.000001)
+    }
 }
