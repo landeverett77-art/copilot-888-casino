@@ -7,7 +7,133 @@ data class BlackjackDealerDistribution(
     val hitsSoft17: Boolean
 ) {
     val totalProbability: Double get() = bust + totals.values.sum()
+
+    private data class PlayerHandValue(val total: Int, val soft: Boolean, val bust: Boolean)
+
+    private fun playerValue(cards: List<String>): PlayerHandValue {
+        var total = 0
+        var aces = 0
+        cards.forEach { rank ->
+            if (rank == "A") { total += 11; aces++ } else total += rank.toInt()
+        }
+        while (total > 21 && aces > 0) { total -= 10; aces-- }
+        return PlayerHandValue(total, aces > 0, total > 21)
+    }
+
+    /**
+     * Expected net return per original one-unit wager. Dealer blackjack is not
+     * separately distinguished from other 21s; this is a basic-strategy
+     * comparison model, not a payout-complete casino rules engine.
+     */
+    fun analyzeActions(
+        playerCards: List<String>,
+        dealerUpcard: String,
+        decks: Int = 6,
+        hitsSoft17: Boolean = false,
+        allowDouble: Boolean = true,
+        allowSurrender: Boolean = false
+    ): BlackjackActionAnalysis? {
+        val player = playerCards.map { parseRanks(it)?.singleOrNull() ?: return null }
+        val up = parseRanks(dealerUpcard)?.singleOrNull() ?: return null
+        if (decks !in 1..8 || player.size !in 2..10) return null
+        val initialCounts = MutableList(10) { 4 * decks }
+        initialCounts[8] = 16 * decks
+        (player + up).forEach { rank ->
+            val index = labels.indexOf(rank)
+            if (index < 0) return null
+            initialCounts[index]--
+            if (initialCounts[index] < 0) return null
+        }
+
+        fun dealerEv(hand: List<String>): Double {
+            val value = playerValue(hand)
+            if (value.bust) return -1.0
+            val distribution = dealerDistribution(hand, up, decks, hitsSoft17) ?: return Double.NaN
+            var ev = distribution.bust / 100.0
+            distribution.totals.forEach { (dealerTotal, chancePercent) ->
+                val chance = chancePercent / 100.0
+                ev += chance * when {
+                    dealerTotal > 21 || value.total > dealerTotal -> 1.0
+                    value.total < dealerTotal -> -1.0
+                    else -> 0.0
+                }
+            }
+            return ev
+        }
+
+        fun remainingCounts(hand: List<String>): MutableList<Int>? {
+            val counts = MutableList(10) { 4 * decks }
+            counts[8] = 16 * decks
+            (hand + up).forEach { rank ->
+                val index = labels.indexOf(rank)
+                if (index < 0) return null
+                counts[index]--
+                if (counts[index] < 0) return null
+            }
+            return counts
+        }
+
+        val memo = HashMap<String, Double>()
+        fun hitEv(hand: List<String>): Double {
+            val value = playerValue(hand)
+            if (value.bust) return -1.0
+            val key = hand.sorted().joinToString(",")
+            memo[key]?.let { return it }
+            val counts = remainingCounts(hand) ?: return Double.NaN
+            val totalCards = counts.sum()
+            if (totalCards <= 0) return dealerEv(hand)
+            var ev = 0.0
+            counts.forEachIndexed { index, count ->
+                if (count > 0) {
+                    val next = hand + labels[index]
+                    val nextValue = playerValue(next)
+                    val branch = if (nextValue.bust) -1.0 else maxOf(dealerEv(next), hitEv(next))
+                    ev += count.toDouble() / totalCards * branch
+                }
+            }
+            memo[key] = ev
+            return ev
+        }
+
+        val startValue = playerValue(player)
+        if (startValue.bust) return null
+        val stand = dealerEv(player)
+        val hit = if (startValue.total == 21) stand else hitEv(player)
+        val double = if (allowDouble && player.size == 2 && startValue.total < 21) {
+            val counts = remainingCounts(player) ?: return null
+            val remaining = counts.sum()
+            if (remaining <= 0) null else {
+                var ev = 0.0
+                counts.forEachIndexed { index, count ->
+                    if (count > 0) {
+                        val next = player + labels[index]
+                        val value = playerValue(next)
+                        ev += count.toDouble() / remaining * (if (value.bust) -2.0 else 2.0 * dealerEv(next))
+                    }
+                }
+                ev
+            }
+        } else null
+        val surrender = if (allowSurrender && player.size == 2) -0.5 else null
+        val options = listOfNotNull("STAND" to stand, "HIT" to hit, double?.let { "DOUBLE" to it }, surrender?.let { "SURRENDER" to it })
+        val best = options.maxByOrNull { it.second } ?: return null
+        return BlackjackActionAnalysis(best.first, stand, hit, double, surrender, startValue.total, startValue.soft, decks, hitsSoft17)
+    }
+
 }
+
+
+data class BlackjackActionAnalysis(
+    val bestAction: String,
+    val standEv: Double,
+    val hitEv: Double,
+    val doubleEv: Double?,
+    val surrenderEv: Double?,
+    val playerTotal: Int,
+    val soft: Boolean,
+    val decks: Int,
+    val hitsSoft17: Boolean
+)
 
 object BlackjackMath {
     private val labels = listOf("2","3","4","5","6","7","8","9","10","A")
