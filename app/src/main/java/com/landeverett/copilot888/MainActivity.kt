@@ -92,7 +92,7 @@ private fun Copilot888App() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("COPILOT 888", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                            Text("Gambling math • decision support", color = Muted, fontSize = 12.sp)
+                            Text("SOFTWARE-ONLY • No special phone hardware or casino connection required", color = Muted, fontSize = 12.sp)
                         }
                         Text("DECISION DESK", color = Night, fontWeight = FontWeight.Bold, fontSize = 9.sp,
                             modifier = Modifier.background(Gold, RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
