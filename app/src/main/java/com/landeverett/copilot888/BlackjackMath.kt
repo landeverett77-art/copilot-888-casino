@@ -36,22 +36,25 @@ data class BlackjackDealerDistribution(
         val player = playerCards.map { parseRanks(it)?.singleOrNull() ?: return null }
         val up = parseRanks(dealerUpcard)?.singleOrNull() ?: return null
         if (decks !in 1..8 || player.size !in 2..10) return null
+        val dealerMemo = HashMap<String, Double>()
         fun dealerEv(hand: List<String>): Double {
             val value = playerValue(hand)
             if (value.bust) return -1.0
+            val key = hand.sorted().joinToString(",")
+            dealerMemo[key]?.let { return it }
             val distribution = dealerDistribution(hand, up, decks, hitsSoft17) ?: return Double.NaN
             var ev = distribution.bust / 100.0
             distribution.totals.forEach { (dealerTotal, chancePercent) ->
                 val chance = chancePercent / 100.0
                 ev += chance * when {
-                    dealerTotal > 21 || value.total > dealerTotal -> 1.0
+                    value.total > dealerTotal -> 1.0
                     value.total < dealerTotal -> -1.0
                     else -> 0.0
                 }
             }
+            dealerMemo[key] = ev
             return ev
         }
-
         fun remainingCounts(hand: List<String>): MutableList<Int>? {
             val counts = MutableList(10) { 4 * decks }
             counts[8] = 16 * decks
