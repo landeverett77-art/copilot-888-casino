@@ -36,6 +36,7 @@ internal fun BlackjackAnalysisScreen() {
     var result by remember { mutableStateOf<BlackjackDealerDistribution?>(null) }
     var actionResult by remember { mutableStateOf<BlackjackActionAnalysis?>(null) }
     var allowSurrender by remember { mutableStateOf(false) }
+    var splitTenValueCards by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var calculating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -54,6 +55,33 @@ internal fun BlackjackAnalysisScreen() {
                 androidx.compose.material3.FilterChip(selected = !allowSurrender, onClick = { allowSurrender = false; actionResult = null }, label = { Text("No surrender") })
                 androidx.compose.material3.FilterChip(selected = allowSurrender, onClick = { allowSurrender = true; actionResult = null }, label = { Text("Surrender allowed") })
             }
+            Text("SPLIT PAIR RULE (ELIGIBILITY ONLY)", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(
+                    selected = !splitTenValueCards,
+                    onClick = { splitTenValueCards = false },
+                    label = { Text("Exact rank") }
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = splitTenValueCards,
+                    onClick = { splitTenValueCards = true },
+                    label = { Text("Any 10-value pair") }
+                )
+            }
+            val exactInputRanks = BlackjackMath.parseExactRanks(playerText)
+            val splitEligible = exactInputRanks?.let {
+                BlackjackMath.isSplittablePair(it, BlackjackSplitRules(splitTenValueCards = splitTenValueCards))
+            } == true
+            Text(
+                when {
+                    exactInputRanks == null -> "Enter valid card ranks to check pair eligibility."
+                    exactInputRanks.size != 2 -> "Pair eligibility appears when exactly two starting cards are entered."
+                    splitEligible -> "PAIR ELIGIBLE under the selected rule. Split EV is not yet calculated."
+                    else -> "Not a splittable pair under the selected rule."
+                },
+                color = if (splitEligible) Good else Muted,
+                fontSize = 11.sp
+            )
             Button(onClick = {
                 if (calculating) return@Button
                 val player = BlackjackMath.parseRanks(playerText)
@@ -115,6 +143,6 @@ internal fun BlackjackAnalysisScreen() {
             }
         }
     }
-    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Surrender assumes a late-surrender decision after a dealer blackjack peek when the dealer shows an Ace or ten-value card; disable that assumption in the math API to model early surrender. Pair splitting, insurance, and natural-blackjack payout distinctions are not yet modelled. Dealer probabilities and player-action EV use the selected finite shoe.")
+    InfoCard("What this means", "Dealer output is a final-hand distribution. Action analysis compares stand, hit, double, and optional surrender using finite-shoe EV. Surrender assumes a late-surrender decision after a dealer blackjack peek when the dealer shows an Ace or ten-value card; disable that assumption in the math API to model early surrender. Split-pair eligibility can be checked using exact-rank or any-ten-value rules, but split-hand EV, insurance, and natural-blackjack payout distinctions are not yet modelled. Dealer probabilities and player-action EV use the selected finite shoe.")
 }
 private fun blackjackFmt(value: Double): String = String.format(java.util.Locale.CANADA, "%.2f", value)
