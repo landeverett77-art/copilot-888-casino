@@ -91,8 +91,8 @@ object ReelStripMath {
 
         var combinations = 1L
         for (reel in reels) {
-            if (combinations > Long.MAX_VALUE / reel.size) {
-                return ReelModelResult.Incomplete("The reel model is too large to enumerate safely.")
+            if (combinations > 5_000_000L / reel.size) {
+                return ReelModelResult.Incomplete("This reel model exceeds the five-million-stop-combination calculation limit.")
             }
             combinations *= reel.size.toLong()
         }
