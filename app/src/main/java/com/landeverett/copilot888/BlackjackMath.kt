@@ -57,7 +57,7 @@ object BlackjackMath {
      * value-normalized for the existing dealer and action calculations.
      */
     fun parseExactRanks(raw: String): List<String>? {
-        val tokens = raw.uppercase().split(Regex("[\\\\s,;]+")).filter { it.isNotBlank() }
+        val tokens = raw.uppercase().split(Regex("[\\s,;]+")).filter { it.isNotBlank() }
         return tokens.map { token ->
             when (token) {
                 "ACE" -> "A"
