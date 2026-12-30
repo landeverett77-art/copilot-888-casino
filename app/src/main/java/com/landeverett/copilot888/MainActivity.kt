@@ -249,7 +249,7 @@ private fun StrategyScreen() {
     SectionTitle("STRATEGY WORKSPACE")
     BlackjackAnalysisScreen()
     PokerEquityScreen()
-    InfoCard("Sports & event odds", "Compare decimal, fractional, and American odds; remove bookmaker margin; compare prices across sources when reliable odds feeds are connected.")
+    SportsOddsAnalysisScreen()
     RouletteAnalysisScreen()
     InfoCard("Slots", "Use the paytable analyzer to compare published payouts and calculate RTP only when complete outcome probabilities or a valid reel model are available. Previous spins do not predict the next result.")
 }
