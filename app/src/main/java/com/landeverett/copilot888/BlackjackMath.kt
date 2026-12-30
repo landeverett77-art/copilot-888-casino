@@ -24,6 +24,16 @@ data class BlackjackActionAnalysis(
     val hitsSoft17: Boolean
 )
 
+data class BlackjackSplitRules(
+    val maxHands: Int = 4,
+    val allowResplitAces: Boolean = false,
+    val hitSplitAces: Boolean = false,
+    val allowDoubleAfterSplit: Boolean = true,
+    val splitTenValueCards: Boolean = false
+) {
+    init { require(maxHands in 2..4) }
+}
+
 object BlackjackMath {
     private val labels = listOf("2","3","4","5","6","7","8","9","10","A")
 
@@ -41,6 +51,54 @@ object BlackjackMath {
         }
         return ranks
     }
+
+    /**
+     * Keeps face-card identity for split-rule decisions. parseRanks remains
+     * value-normalized for the existing dealer and action calculations.
+     */
+    fun parseExactRanks(raw: String): List<String>? {
+        val tokens = raw.uppercase().split(Regex("[\\\\s,;]+")).filter { it.isNotBlank() }
+        return tokens.map { token ->
+            when (token) {
+                "ACE" -> "A"
+                "T" -> "10"
+                "J", "Q", "K", "A" -> token
+                "10" -> "10"
+                else -> token.takeIf { it in "2".."9" } ?: return null
+            }
+        }
+    }
+
+    fun cardValue(rank: String): Int? = when (rank.uppercase()) {
+        "A", "ACE" -> 11
+        "J", "Q", "K", "T", "10" -> 10
+        else -> rank.toIntOrNull()?.takeIf { it in 2..9 }
+    }
+
+    /** True only when the first two cards satisfy the selected pair rule. */
+    fun isSplittablePair(cards: List<String>, rules: BlackjackSplitRules = BlackjackSplitRules()): Boolean {
+        if (cards.size != 2) return false
+        val ranks = parseExactRanks(cards.joinToString(" ")) ?: return false
+        return if (rules.splitTenValueCards) {
+            val first = cardValue(ranks[0])
+            first != null && first == cardValue(ranks[1])
+        } else ranks[0] == ranks[1]
+    }
+
+    /** Whether a newly drawn matching card can create another split hand. */
+    fun canResplit(
+        cards: List<String>,
+        handsAlreadyCreated: Int,
+        rules: BlackjackSplitRules = BlackjackSplitRules(),
+        isSplitAceHand: Boolean = false
+    ): Boolean {
+        if (handsAlreadyCreated !in 1 until rules.maxHands || !isSplittablePair(cards, rules)) return false
+        if (isSplitAceHand && !rules.allowResplitAces) return false
+        return true
+    }
+
+    fun splitAceMayReceiveAnotherCard(isSplitAceHand: Boolean, rules: BlackjackSplitRules): Boolean =
+        !isSplitAceHand || rules.hitSplitAces
 
     fun dealerDistribution(
         playerCards: List<String>,
