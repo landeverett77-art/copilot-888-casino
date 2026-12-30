@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun PokerEquityScreen() {
@@ -30,6 +34,8 @@ internal fun PokerEquityScreen() {
     var opponentsText by remember { mutableStateOf("1") }
     var result by remember { mutableStateOf<PokerEquity?>(null) }
     var error by remember { mutableStateOf("") }
+    var calculating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     SectionTitle("POKER EQUITY")
     Text("Estimate your share of the pot against randomly dealt opponent cards.", color = Muted, fontSize = 12.sp)
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
@@ -38,6 +44,7 @@ internal fun PokerEquityScreen() {
             OutlinedTextField(value = boardText, onValueChange = { boardText = it.uppercase().take(32); result = null }, label = { Text("Community cards (0–5)") }, placeholder = { Text("QS JS 2H") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = opponentsText, onValueChange = { opponentsText = it.filter(Char::isDigit).take(1); result = null }, label = { Text("Number of opponents") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
             Button(onClick = {
+                if (calculating) return@Button
                 val hero = PokerMath.parseCards(heroText)
                 val board = PokerMath.parseCards(boardText)
                 val opponents = opponentsText.toIntOrNull()
@@ -46,12 +53,23 @@ internal fun PokerEquityScreen() {
                     board == null || board.size > 5 -> { error = "Enter zero to five valid community cards."; result = null }
                     (hero + board).distinct().size != hero.size + board.size -> { error = "A card cannot appear twice."; result = null }
                     opponents == null || opponents !in 1..9 -> { error = "Enter 1–9 opponents."; result = null }
-                    else -> { error = ""; result = PokerMath.estimateEquity(hero, board, opponents, 20_000) }
+                    else -> {
+                        error = ""
+                        calculating = true
+                        scope.launch {
+                            result = withContext(Dispatchers.Default) {
+                                PokerMath.estimateEquity(hero, board, opponents, 20_000)
+                            }
+                            calculating = false
+                        }
+                    }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("CALCULATE EQUITY") }
+            }, modifier = Modifier.fillMaxWidth(), enabled = !calculating) {
+                Text(if (calculating) "CALCULATING…" else "CALCULATE EQUITY")
+            }
             if (error.isNotBlank()) Text(error, color = Warning, fontSize = 12.sp)
             result?.let { equity ->
-                Text("20,000 RANDOM-DEAL SIMULATIONS", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("${equity.trials} RANDOM-DEAL SIMULATIONS", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 ResultRow("Win", "${pokerFmt(equity.winPercent)}%", Good)
                 ResultRow("Tie", "${pokerFmt(equity.tiePercent)}%", Color.White)
                 ResultRow("Lose", "${pokerFmt(equity.lossPercent)}%", Warning)
