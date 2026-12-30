@@ -6,6 +6,7 @@ Native Android application built with Kotlin and Jetpack Compose. This is a gamb
 Help users make better-informed gambling decisions by explaining odds, comparing a user's probability estimate with offered prices, and showing the mathematical consequences of a bet. It cannot predict random outcomes or guarantee wins.
 
 ## Current app foundation
+- Decision dashboard: overview panel, honest empty-state session/record metrics, quick links to the core tools, and a probability-focused insight card.
 - Bet value analyzer: stake, decimal odds, user-estimated win probability, break-even probability, potential net win, expected value, and expected return.
 - Strategy workspace for future rule-specific blackjack analysis, poker hand equity, and sports/event odds comparison.
 - Session-tracking and learning sections outlining planned tools and core probability concepts.
