@@ -139,7 +139,8 @@ object BlackjackMath {
         decks: Int = 6,
         hitsSoft17: Boolean = false,
         allowDouble: Boolean = true,
-        allowSurrender: Boolean = false
+        allowSurrender: Boolean = false,
+        dealerChecksForBlackjack: Boolean = true
     ): BlackjackActionAnalysis? {
         val player = playerCards.map { parseRanks(it)?.singleOrNull() ?: return null }
         val up = parseRanks(dealerUpcard)?.singleOrNull() ?: return null
@@ -217,7 +218,17 @@ object BlackjackMath {
                 ev
             }
         } else null
-        val surrender = if (allowSurrender && player.size == 2) -0.5 else null
+        val surrender = if (allowSurrender && player.size == 2) {
+            if (dealerChecksForBlackjack && (up == "A" || up == "10")) {
+                val counts = remainingCounts(player) ?: return null
+                val remaining = counts.sum()
+                val blackjackCards = if (up == "A") counts[8] else counts[9]
+                if (remaining <= 0) null else {
+                    val blackjackChance = blackjackCards.toDouble() / remaining
+                    -1.0 * blackjackChance - 0.5 * (1.0 - blackjackChance)
+                }
+            } else -0.5
+        } else null
         val options = listOfNotNull("STAND" to stand, "HIT" to hit, double?.let { "DOUBLE" to it }, surrender?.let { "SURRENDER" to it })
         val best = options.maxByOrNull { it.second } ?: return null
         return BlackjackActionAnalysis(best.first, stand, hit, double, surrender, startValue.total, startValue.soft, decks, hitsSoft17)
