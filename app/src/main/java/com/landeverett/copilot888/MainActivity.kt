@@ -7,23 +7,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,17 +33,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 private val Night = Color(0xFF10131D)
 private val Panel = Color(0xFF202638)
 private val Gold = Color(0xFFFFC86B)
 private val Muted = Color(0xFFB8BECF)
 private val Soft = Color(0xFF9AA4B8)
+private val Good = Color(0xFF6BE0B2)
+private val Warning = Color(0xFFFFA56B)
 
-private enum class PlayerTab(val label: String) {
-    HOME("Home"), GAMES("Games"), REWARDS("Rewards"), ACCOUNT("Account")
+private enum class ToolTab(val label: String) {
+    ANALYZE("Analyze"), STRATEGY("Strategy"), TRACKER("Tracker"), LEARN("Learn")
 }
 
 class MainActivity : ComponentActivity() {
@@ -60,19 +60,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Copilot888App() {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var notice by remember { mutableStateOf("Demo experience • provider connection not configured") }
-
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Night, contentColor = Color(0xFFF3F4F8)) {
             Scaffold(
                 containerColor = Night,
                 bottomBar = {
                     NavigationBar(containerColor = Panel, contentColor = Gold) {
-                        PlayerTab.values().forEachIndexed { index, tab ->
+                        ToolTab.values().forEachIndexed { index, tab ->
                             NavigationBarItem(
                                 selected = selectedTab == index,
                                 onClick = { selectedTab = index },
-                                icon = { Text(listOf("⌂", "◇", "✧", "●")[index], fontSize = 18.sp) },
+                                icon = { Text(listOf("⌁", "◇", "◷", "ⓘ")[index], fontSize = 18.sp) },
                                 label = { Text(tab.label) }
                             )
                         }
@@ -80,46 +78,26 @@ private fun Copilot888App() {
                 }
             ) { padding ->
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
+                    modifier = Modifier.fillMaxSize().padding(padding)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f)) {
                             Text("COPILOT 888", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                            Text("Your player companion", color = Muted, fontSize = 12.sp)
+                            Text("Gambling math • decision support", color = Muted, fontSize = 12.sp)
                         }
-                        Text("DEMO", color = Night, fontWeight = FontWeight.Bold, fontSize = 11.sp,
-                            modifier = Modifier.background(Gold, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
+                        Text("ANALYSIS", color = Night, fontWeight = FontWeight.Bold, fontSize = 10.sp,
+                            modifier = Modifier.background(Gold, RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 6.dp))
                     }
-                    when (PlayerTab.values()[selectedTab]) {
-                        PlayerTab.HOME -> HomeScreen(
-                            notice = notice,
-                            onGames = { selectedTab = PlayerTab.GAMES.ordinal },
-                            onSignIn = { notice = "Secure player sign-in will be enabled after an authorized operator backend is connected." }
-                        )
-                        PlayerTab.GAMES -> GamesScreen()
-                        PlayerTab.REWARDS -> RewardsScreen()
-                        PlayerTab.ACCOUNT -> AccountScreen(
-                            notice = notice,
-                            onSignIn = { notice = "Secure player sign-in will be enabled after an authorized operator backend is connected." },
-                            onResponsiblePlay = { notice = "Responsible-play tools must be connected to the licensed operator account before they can be changed." }
-                        )
+                    when (ToolTab.values()[selectedTab]) {
+                        ToolTab.ANALYZE -> AnalyzeScreen()
+                        ToolTab.STRATEGY -> StrategyScreen()
+                        ToolTab.TRACKER -> TrackerScreen()
+                        ToolTab.LEARN -> LearnScreen()
                     }
-                    Text(
-                        notice,
-                        color = Soft,
-                        fontSize = 11.sp,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                    )
-                    Text(
-                        "Independent prototype. No real-money play, deposits, withdrawals, or live account data are enabled.",
-                        color = Soft,
-                        fontSize = 10.sp
-                    )
+                    Text("Analysis only. No outcome prediction, guaranteed win, or automatic betting. Use only money you can afford to lose.", color = Soft, fontSize = 10.sp)
                 }
             }
         }
@@ -127,102 +105,103 @@ private fun Copilot888App() {
 }
 
 @Composable
-private fun HomeScreen(notice: String, onGames: () -> Unit, onSignIn: () -> Unit) {
+private fun AnalyzeScreen() {
+    var stakeText by remember { mutableStateOf("10") }
+    var oddsText by remember { mutableStateOf("2.00") }
+    var probabilityText by remember { mutableStateOf("55") }
+    val stake = stakeText.toDoubleOrNull()?.takeIf { it > 0.0 }
+    val odds = oddsText.toDoubleOrNull()?.takeIf { it > 1.0 }
+    val probability = probabilityText.toDoubleOrNull()?.takeIf { it in 0.0..100.0 }
+    val valid = stake != null && odds != null && probability != null
+    val p = (probability ?: 0.0) / 100.0
+    val breakEven = odds?.let { 100.0 / it }
+    val expected = if (valid) stake!! * (p * (odds!! - 1.0) - (1.0 - p)) else null
+    val returnPct = if (valid) expected!! / stake!! * 100.0 else null
+    val netWin = if (valid) stake!! * (odds!! - 1.0) else null
+
+    SectionTitle("BET VALUE ANALYZER")
+    Text("Compare your estimated chance of winning with the odds being offered.", color = Muted, fontSize = 13.sp)
     Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("WELCOME BACK", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("Your games. Your account. Your pace.", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text("Explore the player experience and find your way around the lobby.", color = Muted, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onGames, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
-                    Text("Explore games")
-                }
-                Button(onClick = onSignIn, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF354057))) {
-                    Text("Sign in")
-                }
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            NumberField("Stake", stakeText, { stakeText = it }, "Amount")
+            NumberField("Decimal odds", oddsText, { oddsText = it }, "e.g. 2.00")
+            NumberField("Your estimated win probability (%)", probabilityText, { probabilityText = it }, "0–100")
+            Text("Enter decimal odds (total return ÷ stake). Your probability estimate is an input, not a prediction generated by Copilot.", color = Soft, fontSize = 11.sp)
+        }
+    }
+    if (valid) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF263044))) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("MATHEMATICAL READOUT", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                ResultRow("Break-even probability", "${fmt(breakEven!!)}%")
+                ResultRow("Your estimate", "${fmt(probability!!)}%")
+                ResultRow("Potential net win", fmtMoney(netWin!!))
+                ResultRow("Expected value per bet", fmtMoney(expected!!), if (expected >= 0) Good else Warning)
+                ResultRow("Expected return on stake", "${fmt(returnPct!!)}%", if (returnPct >= 0) Good else Warning)
+                val edge = probability - breakEven
+                Text(
+                    if (edge > 0.0) "Your estimate is ${fmt(edge)} percentage points above break-even. This is only a potential mathematical edge if your estimate is accurate."
+                    else "Your estimate is ${fmt(kotlin.math.abs(edge))} percentage points below break-even. The offered price does not reach break-even using your estimate.",
+                    color = if (edge > 0.0) Good else Warning, fontSize = 12.sp, fontWeight = FontWeight.Medium
+                )
             }
         }
+    } else {
+        InfoCard("Check your inputs", "Stake must be positive, decimal odds must be greater than 1.00, and probability must be between 0 and 100.")
     }
-    SectionTitle("PLAYER SHORTCUTS")
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ShortcutCard("Game lobby", "Browse catalogue", Modifier.weight(1f), onGames)
-        ShortcutCard("My account", "Sign-in required", Modifier.weight(1f), onSignIn)
-    }
-    ResponsiblePlayCard()
+    InfoCard("What this can and cannot do", "Copilot can compare supplied odds and probability estimates. It cannot predict random casino outcomes or make a negative-expectation game profitable.")
 }
 
 @Composable
-private fun GamesScreen() {
-    var category by remember { mutableStateOf("All games") }
-    val categories = listOf("All games", "Slots", "Live casino", "Table games", "Other")
-    SectionTitle("GAME LOBBY")
-    Text("Choose a category", color = Muted, fontSize = 13.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        categories.take(3).forEach { item ->
-            FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) })
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        categories.drop(3).forEach { item ->
-            FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) })
-        }
-    }
-    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("◇", color = Gold, fontSize = 32.sp)
-            Text("Your game catalogue will appear here", fontWeight = FontWeight.Bold)
-            Text("No provider catalogue is connected. Game titles, availability, and launch links will only be displayed from an approved operator/provider feed.", color = Muted, fontSize = 12.sp)
-            Text("Selected category: $category", color = Gold, fontSize = 11.sp)
-        }
-    }
-    Text("No sample titles or fake availability are shown in this prototype.", color = Soft, fontSize = 11.sp)
+private fun StrategyScreen() {
+    SectionTitle("STRATEGY WORKSPACE")
+    InfoCard("Blackjack", "Add rule-specific basic strategy charts and hand analysis. Recommendations depend on deck count, dealer soft-17 rule, doubling, splitting, and surrender rules.")
+    InfoCard("Poker", "Add hand-equity calculations using known cards and opponent ranges. Equity is a probability estimate, not a guarantee of winning a hand.")
+    InfoCard("Sports & event odds", "Compare decimal, fractional, and American odds; remove bookmaker margin; compare prices across sources when reliable odds feeds are connected.")
+    InfoCard("Slots & roulette", "These are chance-based games. A history of spins or results does not reveal a predictable next outcome.")
 }
 
 @Composable
-private fun RewardsScreen() {
-    SectionTitle("REWARDS")
-    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Your offers, in one place", color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Promotions and reward eligibility will be loaded from the connected operator. Terms, wagering requirements, expiry dates, and opt-in status must be shown before a player accepts an offer.", color = Muted, fontSize = 12.sp)
-            Text("No active offers available in demo mode.", color = Soft, fontSize = 11.sp)
-        }
-    }
+private fun TrackerScreen() {
+    SectionTitle("SESSION TRACKER")
+    InfoCard("Session records", "Add a private, on-device log of session time, amount wagered, net result, and preset stop limits. It should not encourage chasing losses or automatically increase stakes.")
+    InfoCard("Budget boundary", "A stop limit is a safety boundary, not a strategy for recovering losses. Never raise it to chase a result.")
 }
 
 @Composable
-private fun AccountScreen(notice: String, onSignIn: () -> Unit, onResponsiblePlay: () -> Unit) {
-    SectionTitle("PLAYER ACCOUNT")
-    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Not signed in", color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Sign-in, identity verification, balance, and transaction history require a secure connection to the authorized operator.", color = Muted, fontSize = 12.sp)
-            Button(onClick = onSignIn, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
-                Text("Continue to secure sign-in")
-            }
-        }
-    }
-    ResponsiblePlayCard(onManage = onResponsiblePlay)
-    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Privacy & security", color = Gold, fontWeight = FontWeight.Bold)
-            Text("The Android client will not store provider private keys or directly process wallet transactions. Account data must be retrieved through authenticated, server-side APIs.", color = Muted, fontSize = 12.sp)
-        }
+private fun LearnScreen() {
+    SectionTitle("HOW TO READ THE NUMBERS")
+    InfoCard("Implied probability", "For decimal odds, break-even probability = 1 ÷ decimal odds. At 2.00 odds, the break-even probability is 50%.")
+    InfoCard("Expected value", "EV = p × net win − (1 − p) × stake. It is an average over many comparable bets, not a promise about the next result.")
+    InfoCard("House edge", "The house edge is the operator's long-run mathematical advantage. Compare game rules and payouts before play; don't assume a recent losing streak means a win is due.")
+    InfoCard("Independent outcomes", "Slots and roulette spins are independent random events. Previous outcomes do not make a particular next outcome more likely.")
+}
+
+@Composable
+private fun NumberField(label: String, value: String, onValue: (String) -> Unit, hint: String) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { input -> onValue(input.filter { it.isDigit() || it == '.' }.take(12)) },
+        label = { Text(label) }, placeholder = { Text(hint) }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun ResultRow(label: String, value: String, valueColor: Color = Color.White) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Muted, fontSize = 12.sp)
+        Text(value, color = valueColor, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
 
 @Composable
-private fun ResponsiblePlayCard(onManage: (() -> Unit)? = null) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF263044))) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("PLAY YOUR WAY — STAY IN CONTROL", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("Time limits • Spend limits • Take a break • Self-exclusion", color = Color(0xFFE5E9F2), fontSize = 13.sp)
-            Text("These protections must be enforced by the licensed operator, not just displayed by this app.", color = Muted, fontSize = 11.sp)
-            if (onManage != null) {
-                Button(onClick = onManage, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF354057))) {
-                    Text("Manage responsible-play tools")
-                }
-            }
+private fun InfoCard(title: String, body: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(body, color = Muted, fontSize = 12.sp)
         }
     }
 }
@@ -232,16 +211,5 @@ private fun SectionTitle(title: String) {
     Text(title, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
 }
 
-@Composable
-private fun ShortcutCard(title: String, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        onClick = onClick
-    ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Muted, fontSize = 11.sp)
-        }
-    }
-}
+private fun fmt(value: Double): String = String.format(Locale.CANADA, "%.2f", value)
+private fun fmtMoney(value: Double): String = String.format(Locale.CANADA, "%.2f", value)
