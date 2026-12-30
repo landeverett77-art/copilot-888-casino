@@ -94,6 +94,29 @@ class BlackjackMathTest {
     }
 
     @Test
+    fun splitEligibilityExplainsExactAndValuePairRules() {
+        val exact = BlackjackMath.splitEligibility(listOf("K", "Q"))
+        val value = BlackjackMath.splitEligibility(
+            listOf("K", "Q"),
+            BlackjackSplitRules(splitTenValueCards = true)
+        )
+        val invalid = BlackjackMath.splitEligibility(listOf("K", "X"))
+        assertTrue(!exact.eligible)
+        assertTrue(exact.explanation.contains("exact rank"))
+        assertTrue(value.eligible)
+        assertEquals("10-value", value.pairRank)
+        assertTrue(!invalid.eligible)
+        assertTrue(invalid.explanation.contains("invalid"))
+    }
+
+    @Test
+    fun splitEligibilityRequiresExactlyTwoCards() {
+        val result = BlackjackMath.splitEligibility(listOf("8", "8", "2"))
+        assertTrue(!result.eligible)
+        assertTrue(result.explanation.contains("two"))
+    }
+
+    @Test
     fun splitRulesRespectHandCapAndAceRestrictions() {
         val rules = BlackjackSplitRules(maxHands = 3, allowResplitAces = false)
         assertTrue(BlackjackMath.canResplit(listOf("8", "8"), 1, rules))
