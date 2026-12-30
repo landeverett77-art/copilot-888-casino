@@ -7,7 +7,8 @@ data class PokerEquity(
     val ties: Int,
     val losses: Int,
     val trials: Int,
-    val potSharePercent: Double
+    val potSharePercent: Double,
+    val rangeAware: Boolean = false
 ) {
     val winPercent get() = wins.toDouble() * 100.0 / trials
     val tiePercent get() = ties.toDouble() * 100.0 / trials
@@ -34,6 +35,8 @@ data class PokerCard(val rank: Int, val suit: Char) {
     }
 }
 
+data class WeightedPokerCombo(val first: PokerCard, val second: PokerCard, val weight: Double) { val cards get() = listOf(first, second) }
+
 internal data class HandValue(val category: Int, val kickers: List<Int>) : Comparable<HandValue> {
     override fun compareTo(other: HandValue): Int {
         if (category != other.category) return category.compareTo(other.category)
@@ -51,6 +54,22 @@ object PokerMath {
         val tokens = input.trim().split(Regex("[\\s,;]+")).filter { it.isNotBlank() }
         val cards = tokens.map { PokerCard.parse(it) ?: return null }
         return if (cards.distinct().size == cards.size) cards else null
+    }
+
+    fun parseOpponentRange(input: String): List<WeightedPokerCombo>? {
+        if (input.isBlank()) return null
+        val entries = input.split(';').map { it.trim() }.filter { it.isNotEmpty() }
+        val combos = entries.map { entry ->
+            val parts = entry.split('@')
+            if (parts.size !in 1..2) return null
+            val cards = parseCards(parts[0]) ?: return null
+            if (cards.size != 2) return null
+            val weight = if (parts.size == 2) parts[1].trim().toDoubleOrNull() ?: return null else 1.0
+            if (!weight.isFinite() || weight <= 0.0) return null
+            WeightedPokerCombo(cards[0], cards[1], weight)
+        }
+        if (combos.isEmpty() || combos.map { it.cards.toSet() }.distinct().size != combos.size) return null
+        return combos
     }
 
     internal fun evaluate(cards: List<PokerCard>): HandValue? {
@@ -93,10 +112,11 @@ object PokerMath {
     }
 
     /** Monte Carlo against uniformly random opponent hole cards; not range-aware. */
-    fun estimateEquity(hero: List<PokerCard>, board: List<PokerCard>, opponents: Int = 1, trials: Int = 20_000, seed: Int = 888): PokerEquity? {
+    fun estimateEquity(hero: List<PokerCard>, board: List<PokerCard>, opponents: Int = 1, trials: Int = 20_000, seed: Int = 888, opponentRange: List<WeightedPokerCombo>? = null): PokerEquity? {
         if (hero.size != 2 || board.size !in 0..5 || opponents !in 1..9 || trials !in 1..200_000) return null
         val known = hero + board
         if (known.distinct().size != known.size) return null
+        if (opponentRange != null && (opponentRange.isEmpty() || opponentRange.any { it.cards.distinct().size != 2 || !it.weight.isFinite() || it.weight <= 0.0 || it.cards.any { card -> card in known } })) return null
         val missingBoard = 5 - board.size
         if (2 * opponents + missingBoard > 52 - known.size) return null
         val deck = (2..14).flatMap { rank -> "CDHS".map { suit -> PokerCard(rank, suit) } }.filterNot { it in known }.toMutableList()
@@ -108,13 +128,29 @@ object PokerMath {
         repeat(trials) {
             deck.shuffle(random)
             val completedBoard = board + deck.take(missingBoard)
-            var cursor = missingBoard
             val heroValue = evaluate(hero + completedBoard) ?: return null
             val opponentValues = ArrayList<HandValue>(opponents)
-            repeat(opponents) {
-                val opponent = deck.subList(cursor, cursor + 2)
-                cursor += 2
-                opponentValues += evaluate(opponent + completedBoard) ?: return null
+            if (opponentRange == null) {
+                var cursor = missingBoard
+                repeat(opponents) {
+                    val opponent = deck.subList(cursor, cursor + 2)
+                    cursor += 2
+                    opponentValues += evaluate(opponent + completedBoard) ?: return null
+                }
+            } else {
+                val used = (known + completedBoard).toMutableSet()
+                repeat(opponents) {
+                    val legal = opponentRange.filter { combo -> combo.cards.none { it in used } }
+                    if (legal.isEmpty()) return null
+                    var ticket = random.nextDouble() * legal.sumOf { it.weight }
+                    var selected = legal.last()
+                    for (combo in legal) {
+                        ticket -= combo.weight
+                        if (ticket < 0.0) { selected = combo; break }
+                    }
+                    used.addAll(selected.cards)
+                    opponentValues += evaluate(selected.cards + completedBoard) ?: return null
+                }
             }
             val allValues = opponentValues + heroValue
             val best = allValues.maxOrNull() ?: return null
@@ -126,6 +162,6 @@ object PokerMath {
                 losses++
             }
         }
-        return PokerEquity(wins, ties, losses, trials, potShareTotal * 100.0 / trials)
+        return PokerEquity(wins, ties, losses, trials, potShareTotal * 100.0 / trials, opponentRange != null)
     }
 }
