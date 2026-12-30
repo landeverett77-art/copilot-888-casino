@@ -33,6 +33,28 @@ class SlotMathTest {
     }
 
     @Test
+    fun enumeratesAllUniformReelStopCombinationsExactly() {
+        val result = ReelStripMath.analyzeSinglePayline(
+            reels = listOf(
+                listOf("A", "B"),
+                listOf("A", "B"),
+                listOf("A", "B")
+            ),
+            payRules = listOf(
+                ReelPayRule(listOf("A", "A", "A"), 5.0),
+                ReelPayRule(listOf("B", "B", "B"), 2.0)
+            ),
+            stake = 1.0
+        )
+        assertTrue(result is ReelModelResult.Calculated)
+        val summary = (result as ReelModelResult.Calculated).summary
+        assertEquals(8L, summary.stopCombinations)
+        assertEquals(87.5, summary.analysis.theoreticalRtpPercent, 0.000001)
+        assertEquals(25.0, summary.analysis.anyReturnHitFrequencyPercent, 0.000001)
+        assertEquals(25.0, summary.analysis.profitHitFrequencyPercent, 0.000001)
+    }
+
+    @Test
     fun rejectsIncompleteProbabilityDistribution() {
         val result = SlotMath.analyze(
             listOf(
