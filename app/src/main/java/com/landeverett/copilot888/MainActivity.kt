@@ -136,9 +136,9 @@ private fun AnalyzeScreen() {
                 ResultRow("Break-even probability", "${fmt(breakEven!!)}%")
                 ResultRow("Your estimate", "${fmt(probability!!)}%")
                 ResultRow("Potential net win", fmtMoney(netWin!!))
-                ResultRow("Expected value per bet", fmtMoney(expected!!), if (expected >= 0) Good else Warning)
-                ResultRow("Expected return on stake", "${fmt(returnPct!!)}%", if (returnPct >= 0) Good else Warning)
-                val edge = probability - breakEven
+                ResultRow("Expected value per bet", fmtMoney(expected!!), if (expected!! >= 0) Good else Warning)
+                ResultRow("Expected return on stake", "${fmt(returnPct!!)}%", if (returnPct!! >= 0) Good else Warning)
+                val edge = probability!! - breakEven!!
                 Text(
                     if (edge > 0.0) "Your estimate is ${fmt(edge)} percentage points above break-even. This is only a potential mathematical edge if your estimate is accurate."
                     else "Your estimate is ${fmt(kotlin.math.abs(edge))} percentage points below break-even. The offered price does not reach break-even using your estimate.",
