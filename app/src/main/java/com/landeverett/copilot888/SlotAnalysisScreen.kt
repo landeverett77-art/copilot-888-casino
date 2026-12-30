@@ -123,7 +123,9 @@ internal fun SlotAnalysisScreen() {
                 Text("ENTERED MACHINE DISCLOSURES", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 disclosedRtp?.let {
                     ResultRow("Published RTP entered", "${slotFmt(it)}%")
-                    ResultRow("Expected net per spin at this RTP", slotMoney((stake ?: 0.0) * (it / 100.0 - 1.0)), if (it >= 100.0) Good else Warning)
+                    stake?.let { amount ->
+                        ResultRow("Expected net per spin at this RTP", slotMoney(amount * (it / 100.0 - 1.0)), if (it >= 100.0) Good else Warning)
+                    }
                 }
                 disclosedHit?.let { ResultRow("Published hit frequency entered", "${slotFmt(it)}%") }
                 Text(
