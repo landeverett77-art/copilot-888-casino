@@ -57,6 +57,7 @@ internal fun PokerEquityScreen() {
                     (hero + board).distinct().size != hero.size + board.size -> { error = "A card cannot appear twice."; result = null }
                     opponents == null || opponents !in 1..9 -> { error = "Enter 1–9 opponents."; result = null }
                     rangeText.isNotBlank() && range == null -> { error = "Use exact two-card combos separated by semicolons, e.g. AS QD; KC KH@2."; result = null }
+                    range != null && range.any { combo -> combo.cards.any { it in hero + board } } -> { error = "Opponent range contains a card already in your hand or on the board."; result = null }
                     else -> {
                         error = ""
                         calculating = true
@@ -73,7 +74,7 @@ internal fun PokerEquityScreen() {
             }
             if (error.isNotBlank()) Text(error, color = Warning, fontSize = 12.sp)
             result?.let { equity ->
-                Text("${equity.trials} RANDOM-DEAL SIMULATIONS", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("${equity.trials} MONTE CARLO SIMULATIONS", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 ResultRow("Win", "${pokerFmt(equity.winPercent)}%", Good)
                 ResultRow("Tie", "${pokerFmt(equity.tiePercent)}%", Color.White)
                 ResultRow("Lose", "${pokerFmt(equity.lossPercent)}%", Warning)
@@ -82,6 +83,6 @@ internal fun PokerEquityScreen() {
             }
         }
     }
-    InfoCard("Equity is not a guarantee", "This is a Monte Carlo estimate against random opponent hands, not a prediction. It does not yet model opponent ranges, betting actions, rake, or side pots.")
+    InfoCard("Equity is not a guarantee", "This is a Monte Carlo estimate, not a prediction. Range mode uses only the exact combos and relative weights you enter; neither mode models betting actions, rake, or side pots.")
 }
 private fun pokerFmt(value: Double): String = String.format(java.util.Locale.CANADA, "%.2f", value)
