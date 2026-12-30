@@ -46,3 +46,85 @@ object SlotMath {
         )
     }
 }
+
+
+/** Exact one-line reel model; each listed stop is assumed equally likely. */
+data class ReelPayRule(
+    val symbolsLeftToRight: List<String>,
+    val totalReturnMultiplier: Double
+)
+
+data class ReelModelSummary(
+    val stopCombinations: Long,
+    val analysis: SlotAnalysis
+)
+
+sealed interface ReelModelResult {
+    data class Calculated(val summary: ReelModelSummary) : ReelModelResult
+    data class Incomplete(val reason: String) : ReelModelResult
+}
+
+object ReelStripMath {
+    /**
+     * Enumerates every stop combination for independent, uniformly selected reel stops.
+     * This models one payline only; bonus rounds, wild substitutions, scatters,
+     * reel weighting, and feature-state transitions must be modelled separately.
+     */
+    fun analyzeSinglePayline(
+        reels: List<List<String>>,
+        payRules: List<ReelPayRule>,
+        stake: Double
+    ): ReelModelResult {
+        if (reels.size < 3) return ReelModelResult.Incomplete("Provide at least three reel strips.")
+        if (reels.any { it.isEmpty() || it.any(String::isBlank) }) {
+            return ReelModelResult.Incomplete("Every reel strip must contain valid symbols.")
+        }
+        if (payRules.any { it.symbolsLeftToRight.size != reels.size }) {
+            return ReelModelResult.Incomplete("Every pay rule must specify one symbol for each reel.")
+        }
+        if (payRules.any { !it.totalReturnMultiplier.isFinite() || it.totalReturnMultiplier < 0.0 }) {
+            return ReelModelResult.Incomplete("Pay rule multipliers must be zero or greater.")
+        }
+        if (payRules.map { it.symbolsLeftToRight }.distinct().size != payRules.size) {
+            return ReelModelResult.Incomplete("Duplicate symbol combinations need to be resolved in the paytable.")
+        }
+
+        var combinations = 1L
+        for (reel in reels) {
+            if (combinations > Long.MAX_VALUE / reel.size) {
+                return ReelModelResult.Incomplete("The reel model is too large to enumerate safely.")
+            }
+            combinations *= reel.size.toLong()
+        }
+        val ruleMap = payRules.associate { it.symbolsLeftToRight to it.totalReturnMultiplier }
+        val countsByMultiplier = mutableMapOf<Double, Long>()
+        val current = MutableList(reels.size) { "" }
+
+        fun visit(reelIndex: Int) {
+            if (reelIndex == reels.size) {
+                val multiplier = ruleMap[current.toList()] ?: 0.0
+                countsByMultiplier[multiplier] = (countsByMultiplier[multiplier] ?: 0L) + 1L
+                return
+            }
+            for (symbol in reels[reelIndex]) {
+                current[reelIndex] = symbol
+                visit(reelIndex + 1)
+            }
+        }
+        visit(0)
+
+        val outcomes = countsByMultiplier.map { (multiplier, count) ->
+            SlotOutcome(
+                label = "Return x$multiplier",
+                probability = count.toDouble() / combinations.toDouble() * 100.0,
+                totalReturnMultiplier = multiplier
+            )
+        }
+        return when (val result = SlotMath.analyze(outcomes, stake)) {
+            is SlotAnalysisResult.Calculated -> ReelModelResult.Calculated(
+                ReelModelSummary(combinations, result.analysis)
+            )
+            is SlotAnalysisResult.Incomplete -> ReelModelResult.Incomplete(result.reason)
+        }
+    }
+}
