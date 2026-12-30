@@ -159,7 +159,7 @@ object BlackjackMath {
         decks: Int = 6,
         hitsSoft17: Boolean = false
     ): BlackjackDealerDistribution? {
-        if (decks !in 1..8 || playerCards.size !in 2..10) return null
+        if (decks !in 1..8 || playerCards.size !in 2..12) return null
         val up = parseRanks(dealerUpcard)?.singleOrNull() ?: return null
         val player = playerCards.map { parseRanks(it)?.singleOrNull() ?: return null }
         val counts = MutableList(10) { 4 * decks }
